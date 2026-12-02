@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Die Brille, die man nicht absetzen kann – Kant</title>
+<style>
+:root{
+  --bg:#0b1020; --panel:rgba(16,22,44,.86); --line:rgba(255,255,255,.12);
+  --text:#eef1fa; --muted:#a9b1c9; --gold:#f2c14e; --gold2:#ffdf8a;
+  --ok:#5fd39a; --bad:#ff7a7a; --R:#7fb2ff; --E:#7be0b0; --T:#f2c14e;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5;-webkit-tap-highlight-color:transparent}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+#app{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:16px 14px 60px}
+header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+header svg{flex:0 0 auto}
+header h1{font-size:1.05rem;margin:0;font-weight:650;letter-spacing:.2px}
+header .score{margin-left:auto;font-size:.9rem;color:var(--gold2);white-space:nowrap}
+.progress{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:14px}
+.progress>div{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));width:0;transition:width .4s}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 16px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.stage-tag{font-size:.78rem;text-transform:uppercase;letter-spacing:1.2px;color:var(--gold);margin:0 0 6px}
+h2{font-size:1.3rem;margin:0 0 8px;line-height:1.3}
+p{margin:.4em 0 .8em}
+.muted{color:var(--muted);font-size:.92rem}
+.quote{font-family:Georgia,"Times New Roman",serif;font-size:1.15rem;line-height:1.55}
+.src{font-size:.82rem;color:var(--muted);margin-top:4px}
+button{font:inherit;cursor:pointer;border:none;border-radius:12px}
+.btn{background:var(--gold);color:#1a1404;font-weight:650;padding:11px 18px;margin-top:10px}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line);font-weight:500}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.answer{min-height:64px;border:2px dashed rgba(242,193,78,.45);border-radius:12px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;align-content:flex-start}
+.answer.ok{border-color:var(--ok);border-style:solid}
+.answer.bad{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.pool{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.chip{background:#1d2850;color:var(--text);border:1px solid rgba(255,255,255,.18);padding:8px 11px;font-family:Georgia,serif;font-size:1rem;line-height:1.3;text-align:left}
+.chip:hover{border-color:var(--gold)}
+.answer .chip{background:#2b2410;border-color:rgba(242,193,78,.5)}
+.opts{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.opt{background:#1a2347;color:var(--text);border:1px solid var(--line);padding:11px 13px;text-align:left}
+.opt:hover:not(:disabled){border-color:var(--gold)}
+.opt.right{border-color:var(--ok);background:rgba(95,211,154,.15)}
+.opt.wrong{border-color:var(--bad);background:rgba(255,122,122,.12)}
+.opt:disabled{cursor:default}
+.feedback{margin-top:12px;padding:11px 13px;border-radius:12px;background:rgba(255,255,255,.06);border-left:4px solid var(--gold);font-size:.95rem}
+.feedback.ok{border-left-color:var(--ok)}
+.feedback.bad{border-left-color:var(--bad)}
+.bins{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.bin{border:1px solid var(--line);border-radius:12px;padding:10px 6px;background:#141c3a;color:var(--text);font-size:.9rem;font-weight:600;text-align:center}
+.bin small{display:block;font-weight:400;color:var(--muted);font-size:.75rem}
+.bin.R{border-top:4px solid var(--R)} .bin.E{border-top:4px solid var(--E)} .bin.T{border-top:4px solid var(--T)}
+.stmt{font-family:Georgia,serif;font-size:1.1rem;padding:14px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line);margin-top:6px}
+.map{display:grid;gap:8px;margin-top:10px}
+.map button{display:flex;align-items:center;gap:10px;background:#161f40;color:var(--text);border:1px solid var(--line);padding:11px 12px;text-align:left}
+.map button .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#2a3566;font-weight:700;flex:0 0 auto}
+.map button.done .n{background:var(--ok);color:#06210f}
+.map button:disabled{opacity:.45;cursor:default}
+textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--line);background:#0f1631;color:var(--text);padding:10px;font:inherit;font-size:1rem}
+.lab{display:grid;gap:12px}
+.lab svg{width:100%;height:auto;background:#060a18;border-radius:12px;border:1px solid var(--line)}
+.lenses{display:flex;gap:8px;flex-wrap:wrap}
+.lens{flex:1 1 30%;background:#151d3d;color:var(--text);border:2px solid var(--line);padding:10px 6px;font-weight:600}
+.lens.on{border-color:var(--gold);background:rgba(242,193,78,.16)}
+.merksatz{border:2px solid var(--gold);border-radius:14px;padding:14px;margin-top:12px;background:rgba(242,193,78,.08);font-family:Georgia,serif;font-size:1.08rem}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.78rem;font-weight:700;color:#0b1020}
+.pill.R{background:var(--R)} .pill.E{background:var(--E)} .pill.T{background:var(--T)}
+.small{font-size:.85rem}
+.center{text-align:center}
+@media (max-width:480px){.quote{font-size:1.05rem}.chip{font-size:.95rem}.bin{font-size:.82rem}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div id="app">
+  <header>
+    <svg width="46" height="22" viewBox="0 0 46 22" aria-hidden="true"><circle cx="11" cy="12" r="8.5" fill="rgba(242,193,78,.18)" stroke="#f2c14e" stroke-width="2.2"/><circle cx="35" cy="12" r="8.5" fill="rgba(242,193,78,.18)" stroke="#f2c14e" stroke-width="2.2"/><path d="M19.5 11 q3.5 -3 7 0" fill="none" stroke="#f2c14e" stroke-width="2.2"/><path d="M2.5 10 L0.5 6 M43.5 10 L45.5 6" stroke="#f2c14e" stroke-width="2"/></svg>
+    <h1>Was können wir wissen?</h1>
+    <div class="score" id="score">★ 0</div>
+  </header>
+  <div class="progress"><div id="bar"></div></div>
+  <main id="view" class="card" aria-live="polite"></main>
+</div>
+
+<script>
+/* ===== Einstellungen ===== */
+const VIDEO_URL = ""; // optional: Link zum Erklärvideo eintragen, dann erscheint auf der Startseite ein Button
+
+/* ===== Daten ===== */
+const QUOTES = [
+ {who:"René Descartes", src:"Meditationen (1641)", pos:"R",
+  chunks:["Ich denke,","also","bin ich."],
+  q:"Was ist für Descartes unbezweifelbar sicher?",
+  o:["Dass ich denke, während ich an allem zweifle.","Dass mich meine Sinne nicht täuschen.","Dass es die Außenwelt wirklich gibt."], a:0,
+  ex:"Selbst wenn alles Täuschung wäre: Wer zweifelt, denkt. Sicheres Wissen beginnt für den Rationalisten im Denken, nicht in den Sinnen."},
+ {who:"Leitsatz des Empirismus", src:"u. a. John Locke", pos:"E",
+  chunks:["Nichts ist im Verstand,","was nicht vorher","in den Sinnen war."],
+  q:"Was müsste nach diesem Satz auch für die Mathematik gelten?",
+  o:["Auch „7 + 5 = 12“ müsste letztlich aus Erfahrung stammen.","Mathematik ist angeboren.","Mathematik kann man gar nicht wissen."], a:0,
+  ex:"Genau hier hakt der Rationalist Leibniz ein: „… außer dem Verstand selbst.“ Wie kann ein Satz aus Erfahrung stammen und trotzdem ausnahmslos gelten?"},
+ {who:"David Hume", src:"Untersuchung über den menschlichen Verstand (1748)", pos:"E",
+  chunks:["Die Gewohnheit","ist also","die große Führerin","im menschlichen Leben."],
+  q:"Warum erwarten wir laut Hume, dass die Sonne morgen aufgeht?",
+  o:["Weil wir es oft gesehen haben – aus Gewohnheit.","Weil wir die notwendige Ursache direkt sehen.","Weil man es logisch beweisen kann."], a:0,
+  ex:"Wir sehen nur, dass B oft auf A folgt, nie ein notwendiges „weil“. Dann wäre aber auch Naturwissenschaft nur Gewohnheit. Genau dieses Problem lässt Kant nicht los."},
+ {who:"Immanuel Kant", src:"Prolegomena (1783), Vorrede", pos:"T",
+  chunks:["Ich gestehe frei:","die Erinnerung des David Hume","war eben dasjenige,","was mir vor vielen Jahren zuerst","den dogmatischen Schlummer","unterbrach."],
+  q:"Woraus hat Hume Kant „geweckt“?",
+  o:["Aus dem Vertrauen, man könne allein durch Denken sicher über die Welt urteilen.","Aus dem blinden Vertrauen in die Sinne.","Aus seinem Mittagsschlaf."], a:0,
+  ex:"„Dogmatisch“ meint: Behauptungen ohne Prüfung, ob die Vernunft das überhaupt kann. Hume zeigt: Woher stammt das „weil“? Kant will nun die Vernunft selbst prüfen – eine „Kritik der reinen Vernunft“."},
+ {who:"Immanuel Kant", src:"Kritik der reinen Vernunft (KrV), B 1", pos:"T",
+  chunks:["Wenn aber gleich","alle unsere Erkenntnis","mit der Erfahrung anhebt,","so entspringt sie darum doch nicht","eben alle","aus der Erfahrung."],
+  q:"Was ist der Unterschied zwischen „anheben“ und „entspringen“?",
+  o:["Zeitlich beginnt alles mit Erfahrung, aber nicht alles stammt inhaltlich aus ihr.","Beides bedeutet dasselbe.","Erfahrung ist für Erkenntnis überflüssig."], a:0,
+  ex:"Kant gibt den Empiristen recht (ohne Erfahrung kein Anfang) und den Rationalisten (manches stammt aus uns selbst). Das ist der Kern seiner Vermittlung."},
+ {who:"Immanuel Kant", src:"KrV, B XVI", pos:"T",
+  chunks:["Bisher nahm man an,","alle unsere Erkenntnis müsse sich","nach den Gegenständen richten; […]","man versuche es daher einmal, ob wir […] besser fortkommen,","dass wir annehmen,","die Gegenstände müssen sich","nach unserem Erkenntnis richten."],
+  q:"Was genau dreht Kant um?",
+  o:["Nicht unser Erkennen richtet sich nach den Dingen, sondern die Dinge, wie sie uns erscheinen, nach unseren Erkenntnisformen.","Die Dinge entstehen erst, wenn wir an sie denken.","Wir sollen den Sinnen nicht mehr trauen."], a:0,
+  ex:"Vorsicht Fehlvorstellung: Kant behauptet nicht, wir erschaffen die Dinge. Wir geben nur die Form vor (Raum, Zeit, Ursache), in der uns alles erscheint – wie eine Brille, die man nie absetzen kann."},
+ {who:"Immanuel Kant", src:"KrV, B XVI", pos:"T",
+  chunks:["Es ist hiermit ebenso, als mit den ersten Gedanken des Kopernikus bewandt,","der […] versuchte,","ob es nicht besser gelingen möchte,","wenn er den Zuschauer sich drehen","und dagegen die Sterne","in Ruhe ließ."],
+  q:"Wer ist in Kants Vergleich der „Zuschauer, der sich dreht“?",
+  o:["Das erkennende Subjekt mit seinen Erkenntnisformen.","Die Gegenstände der Welt.","Kopernikus selbst."], a:0,
+  ex:"Kopernikus erklärt die Himmelsbewegung vom Beobachter aus. Kant erklärt sicheres Wissen vom Erkennenden aus: Was überall und notwendig gilt, stammt aus uns – deshalb können wir es vorab wissen."},
+ {who:"Immanuel Kant", src:"KrV, B XVIII", pos:"T",
+  chunks:["dass wir nämlich","von den Dingen","nur das a priori erkennen,","was wir selbst","in sie legen."],
+  q:"Welches Beispiel passt zu „was wir selbst in sie legen“?",
+  o:["Dass jedes Ereignis eine Ursache hat.","Dass Bananen gelb sind.","Dass es heute in Duisburg regnet."], a:0,
+  ex:"„A priori“ heißt: vor und unabhängig von Erfahrung gültig. Dass alles eine Ursache hat, wissen wir vorab, weil unser Verstand jede Erfahrung so ordnet. Dass Bananen gelb sind, lehrt erst die Erfahrung."},
+ {who:"Immanuel Kant", src:"Prolegomena, § 36", pos:"T",
+  chunks:["Der Verstand","schöpft seine Gesetze (a priori)","nicht aus der Natur,","sondern schreibt sie","dieser vor."],
+  q:"Heißt das, Naturgesetze sind beliebig erfunden?",
+  o:["Nein: Die Grundform (z. B. Ursache–Wirkung) ist für alle Menschen gleich; welche Ursache konkret vorliegt, lehrt die Erfahrung.","Ja: Jeder Mensch macht sich seine eigenen Naturgesetze.","Ja: Physik ist nur eine Meinung."], a:0,
+  ex:"Der Unterschied zum Radikalen Konstruktivismus: Bei Kant sind die Formen allgemein und notwendig. Darum ist Wissen über Erscheinungen objektiv – für alle gültig."},
+ {who:"Immanuel Kant", src:"KrV, B 75 f.", pos:"T",
+  chunks:["Der Verstand vermag","nichts anzuschauen,","und die Sinne","nichts zu denken.","Nur daraus, dass sie sich vereinigen,","kann Erkenntnis entspringen."],
+  q:"Was geschieht, wenn eines von beiden fehlt?",
+  o:["Keine Erkenntnis: Ohne Sinne fehlt der Stoff, ohne Verstand die Ordnung.","Der Verstand allein reicht für sicheres Wissen.","Die Sinne allein reichen für sicheres Wissen."], a:0,
+  ex:"Kant verbindet beide Lager: Die Sinne liefern den Stoff (Empirismus), der Verstand die Ordnung (Rationalismus). Erst zusammen entsteht Erkenntnis."},
+ {who:"Immanuel Kant", src:"KrV, B 75", pos:"T",
+  chunks:["Gedanken","ohne Inhalt","sind leer,","Anschauungen","ohne Begriffe","sind blind."],
+  q:"Gegen wen richtet sich „Anschauungen ohne Begriffe sind blind“?",
+  o:["Gegen den Empirismus.","Gegen den Rationalismus.","Gegen niemanden."], a:0,
+  ex:"„Blind“: Sinneseindrücke allein ergeben noch keinen Gegenstand (wie Schriftzeichen, die man nicht lesen kann) – Kritik am Empirismus. „Leer“: Denken ohne Erfahrung hat keinen Gegenstand – Kritik am Rationalismus."},
+ {who:"Immanuel Kant", src:"KrV, B 59", pos:"T",
+  chunks:["Was es für eine Bewandtnis","mit den Gegenständen an sich […]","haben möge,","bleibt uns","gänzlich unbekannt."],
+  q:"Was genau bleibt unerkennbar?",
+  o:["Wie die Dinge unabhängig von unserer Wahrnehmung beschaffen sind.","Alles – wir können gar nichts wissen.","Die Mathematik."], a:0,
+  ex:"Das ist der Preis der Wende: Wir erkennen die Welt nur, wie sie uns erscheint (Erscheinung), nie, wie sie „an sich“ ist (Ding an sich). Über Erscheinungen aber ist sicheres Wissen möglich."},
+ {who:"Immanuel Kant", src:"KrV, B 8 f.", pos:"T",
+  chunks:["Die leichte Taube,","indem sie im freien Fluge die Luft teilt,","deren Widerstand sie fühlt,","könnte die Vorstellung fassen,","dass es ihr im luftleeren Raum","noch viel besser gelingen werde."],
+  q:"Wofür steht der „luftleere Raum“?",
+  o:["Für reines Denken ohne Erfahrung, z. B. Beweise über Gott oder die Seele.","Für das Weltall.","Für Gefühle ohne Verstand."], a:0,
+  ex:"Die Erfahrung ist der „Widerstand“, der das Denken trägt. Ohne sie verliert die Vernunft den Halt. Darum kann man Gott, Freiheit oder Unsterblichkeit nicht wissen, nur denken oder glauben."}
+];
+
+const EXAMPLES = [
+ {qi:0, ex:"Selbst wenn ich alles nur träume: Dass ich gerade zweifle, kann ich nicht bezweifeln."},
+ {qi:1, ex:"Einem von Geburt an blinden Menschen kann man die Farbe einer Banane nicht erklären."},
+ {qi:2, ex:"Ein Truthahn wird jeden Morgen gefüttert und erwartet es auch morgen – bis Weihnachten."},
+ {qi:4, ex:"Rechnen lernt man mit Fingern – doch dass 7 + 5 = 12 immer gilt, hängt nicht vom Nachzählen ab."},
+ {qi:5, ex:"Eine Brille, die man nie absetzen kann: Alles, was man sieht, erscheint durch sie."},
+ {qi:6, ex:"Morgens „geht die Sonne auf“ – tatsächlich dreht sich die Erde, auf der wir stehen."},
+ {qi:8, ex:"Geht plötzlich das Licht aus, fragt jeder sofort: Woran liegt das? Niemand denkt „einfach so“."},
+ {qi:9, ex:"In einem Suchbild sieht man nur Farbflecken – bis man den Hund darin „gefunden“ hat."},
+ {qi:10, ex:"Man sieht chinesische Schriftzeichen, kann aber nichts mit ihnen anfangen."},
+ {qi:11, ex:"Wie „sieht“ eine Fledermaus die Welt – und wie wäre sie ganz ohne Wahrnehmende?"},
+ {qi:12, ex:"Jemand will aus dem bloßen Begriff „vollkommenes Wesen“ beweisen, dass Gott existiert."}
+];
+
+const POSITIONS = [
+ {t:"Sicheres Wissen gewinnt man durch reines Denken – wie in der Mathematik.", p:"R", e:"Rationalismus: Die Vernunft ist die Quelle sicheren Wissens."},
+ {t:"Der Geist ist bei der Geburt ein unbeschriebenes Blatt.", p:"E", e:"Empirismus (Locke): Alles Wissen kommt über die Sinne hinein."},
+ {t:"Wachs bleibt Wachs, auch wenn sich Farbe, Geruch und Form ändern – das erkennt der Verstand, nicht die Sinne.", p:"R", e:"Descartes’ Wachsbeispiel: Was ein Ding ist, erfasst der Geist."},
+ {t:"Dass auf den Blitz der Donner folgt, wissen wir nur aus Gewohnheit.", p:"E", e:"Hume: Ein notwendiges „weil“ sehen wir nie, nur wiederholte Abfolgen."},
+ {t:"Raum und Zeit sind Formen unserer Anschauung, keine Eigenschaften der Dinge an sich.", p:"T", e:"Kant: Raum und Zeit bringen wir als „Brille“ mit."},
+ {t:"Ohne Sinneseindrücke gibt es kein Wissen – ohne Verstand aber auch nicht.", p:"T", e:"Kant verbindet beide: Stoff aus den Sinnen, Ordnung aus dem Verstand."},
+ {t:"Es gibt angeborene Ideen, die nicht aus der Erfahrung stammen.", p:"R", e:"Rationalismus (Descartes, Leibniz)."},
+ {t:"Nur was beobachtbar ist, kann als Wissen gelten.", p:"E", e:"Empirismus: Beobachtung ist der Prüfstein."},
+ {t:"Ursache und Wirkung sind eine Regel unseres Verstandes, nach der wir jede Erfahrung ordnen.", p:"T", e:"Kant: Kausalität ist eine Kategorie – deshalb gilt sie für jede mögliche Erfahrung."},
+ {t:"Wir erkennen die Dinge nur, wie sie uns erscheinen – diese aber sicher und für alle Menschen gleich.", p:"T", e:"Kern der Transzendentalphilosophie: Grenze und Sicherheit des Wissens zugleich."},
+ {t:"Unsere Vorstellungen sind Abbilder früherer Sinneseindrücke.", p:"E", e:"Hume: Ideen sind schwächere Kopien von Eindrücken."},
+ {t:"Gott existiert, weil der Begriff eines vollkommenen Wesens seine Existenz einschließt.", p:"R", e:"Rationalistischer Gottesbeweis – genau das kritisiert Kant mit der „Taube“."}
+];
+
+const LIMITS = [
+ {t:"7 + 5 = 12", b:0, e:"A priori: gilt notwendig, ohne Nachzählen."},
+ {t:"Jede Veränderung hat eine Ursache.", b:0, e:"A priori: Der Verstand ordnet jede Erfahrung so."},
+ {t:"Alles, was ich wahrnehme, befindet sich irgendwo im Raum.", b:0, e:"A priori: Raum ist eine Form unserer Anschauung."},
+ {t:"Bananen sind gelb.", b:1, e:"Erfahrung: Das muss man gesehen haben."},
+ {t:"Wasser kocht auf Meereshöhe bei etwa 100 °C.", b:1, e:"Erfahrung: durch Messung ermittelt (die Kausalform selbst ist a priori)."},
+ {t:"Heute regnet es in Duisburg.", b:1, e:"Erfahrung: nur durch Hinsehen zu wissen."},
+ {t:"Es gibt einen Gott.", b:2, e:"Nicht wissbar: übersteigt jede mögliche Erfahrung – nur Glaube."},
+ {t:"Die Seele ist unsterblich.", b:2, e:"Nicht wissbar: kein Gegenstand möglicher Erfahrung."},
+ {t:"Wie die Welt an sich ist, ganz ohne menschliche Wahrnehmung.", b:2, e:"Nicht wissbar: das „Ding an sich“."},
+ {t:"Die Welt hat einen Anfang in der Zeit.", b:2, e:"Nicht wissbar: Die Vernunft verstrickt sich hier in Widersprüche."}
+];
+const LIMIT_BINS = [["Sicher vorab","a priori"],["Durch Erfahrung","a posteriori"],["Nicht wissbar","nur denkbar/glaubbar"]];
+
+const LABQ = [
+ {q:"Gibt es Menschen, die ohne diese „Brille“ wahrnehmen?", o:["Nein – Raum, Zeit und Kausalität sind bei allen Menschen gleich.","Ja – jeder Mensch hat eine andere Brille.","Ja – Kinder sehen die Welt, wie sie an sich ist."], a:0,
+  e:"Weil alle dieselben Formen mitbringen, ist Wissen über Erscheinungen objektiv, also für alle gültig."},
+ {q:"Was zeigt das Labor über das „Ding an sich“?", o:["Wir können die Szene nie „ohne Brille“ sehen – wie sie an sich ist, bleibt unbekannt.","Ohne Brille sieht man die Wahrheit: bunte Punkte.","Das Ding an sich ist die Billardkugel."], a:0,
+  e:"Die Punkte links sind nur ein Gedankenmodell. Wie die Welt ohne unsere Formen ist, können wir gar nicht erfahren."},
+ {q:"Ein Radikaler Konstruktivist sagt: „Jeder konstruiert sich seine eigene Welt.“ Was entgegnet Kant?", o:["Die Formen der Erkenntnis sind allgemein und notwendig – deshalb gibt es sicheres, gemeinsames Wissen über Erscheinungen.","Kant stimmt völlig zu.","Kant sagt: Die Welt ist genau so, wie wir sie sehen."], a:0,
+  e:"Kant ist weder naiver Realist (Welt = Abbild) noch Relativist (jeder hat seine Welt). Er zieht eine Grenze: sicher – aber nur innerhalb möglicher Erfahrung."}
+];
+
+const STAGES = [
+ {id:"start", name:"Dein erstes Urteil"},
+ {id:"puzzle", name:"Zitate zusammensetzen und verstehen"},
+ {id:"examples", name:"Zitate an Beispielen erkennen"},
+ {id:"positions", name:"Rationalismus – Empirismus – Kant"},
+ {id:"lab", name:"Das Brillen-Labor"},
+ {id:"limits", name:"Die Grenze des Wissens ziehen"},
+ {id:"final", name:"Dein begründetes Urteil"}
+];
+
+/* ===== Zustand ===== */
+const KEY = "kant-brille-v1";
+let S = load() || {stage:0, i:0, score:0, done:[], first:null, text:""};
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)); }catch(e){ return null; } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+const $ = s => document.querySelector(s);
+const view = $("#view");
+function esc(t){ return String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function addScore(n){ S.score+=n; save(); hud(); }
+function hud(){
+  $("#score").textContent = "★ " + S.score;
+  const total = STAGES.length;
+  $("#bar").style.width = Math.min(100, (S.done.length/total)*100) + "%";
+}
+function finishStage(idx){ if(!S.done.includes(idx)) S.done.push(idx); S.stage=idx+1; S.i=0; save(); hud(); render(); }
+function tag(idx){ return `<p class="stage-tag">Stufe ${idx} von ${STAGES.length-1} · ${esc(STAGES[idx].name)}</p>`; }
+
+/* ===== Ansichten ===== */
+function render(){
+  window.scrollTo({top:0,behavior:"smooth"});
+  const st = STAGES[S.stage] ? STAGES[S.stage].id : "end";
+  ({start:vStart, puzzle:vPuzzle, examples:vExamples, positions:vPositions, lab:vLab, limits:vLimits, final:vFinal, end:vEnd})[st]();
+}
+
+function vMap(){
+  return `<div class="map">${STAGES.map((s,i)=>`<button data-go="${i}" class="${S.done.includes(i)?"done":""}" ${i>S.stage?"disabled":""}><span class="n">${S.done.includes(i)?"✓":i}</span>${esc(s.name)}</button>`).join("")}</div>`;
+}
+function bindMap(){ view.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{ S.stage=+b.dataset.go; S.i=0; save(); render(); }); }
+
+function vStart(){
+  if(S.first!==null && S.done.length){ // Wiedereinstieg
+    view.innerHTML = `<h2>Willkommen zurück</h2><p class="muted">Dein Fortschritt ist gespeichert. Wähle eine Stufe:</p>${vMap()}
+    <button class="btn ghost" id="reset">Von vorn beginnen</button>`;
+    bindMap(); $("#reset").onclick=confirmReset; return;
+  }
+  view.innerHTML = `${tag(0)}
+  <h2>Die Brille, die man nicht absetzen kann</h2>
+  <p>Wir sehen eine Banane gelb, hören Donner nach dem Blitz und wissen, dass 7 + 5 = 12 ist. Aber: Sehen wir die Welt so, wie sie wirklich ist?</p>
+  <div class="stmt">„Wir sehen die Welt so, wie sie ist.“</div>
+  <p class="muted" style="margin-top:12px">Wie siehst du das? Entscheide spontan – am Ende kommst du darauf zurück.</p>
+  <div class="opts">
+    <button class="opt" data-f="0">Ja – unsere Sinne bilden die Welt ab.</button>
+    <button class="opt" data-f="1">Teilweise – manches täuscht, aber vieles stimmt.</button>
+    <button class="opt" data-f="2">Nein – jeder hat sein eigenes Bild, sicher wissen kann man nichts.</button>
+  </div>
+  ${VIDEO_URL?`<a class="btn ghost" style="display:inline-block;text-decoration:none" href="${esc(VIDEO_URL)}" target="_blank" rel="noopener">▶ Einstiegsvideo ansehen</a>`:""}`;
+  view.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{ S.first=+b.dataset.f; finishStage(0); });
+}
+function confirmReset(){
+  view.innerHTML = `<h2>Wirklich neu beginnen?</h2><p>Punkte und Fortschritt werden gelöscht.</p><div class="row"><button class="btn" id="y">Ja, neu beginnen</button><button class="btn ghost" id="n">Abbrechen</button></div>`;
+  $("#y").onclick=()=>{ S={stage:0,i:0,score:0,done:[],first:null,text:""}; save(); hud(); render(); };
+  $("#n").onclick=()=>{ render(); };
+}
+
+/* Stufe 1: Strukturlegen + Verstehensfrage */
+function vPuzzle(){
+  const idx=1, k=S.i, Q=QUOTES[k];
+  if(!Q){ finishStage(idx); return; }
+  let picked=[], tries=0, hints=0;
+  const pool = shuffle(Q.chunks.map((c,n)=>({c,n})));
+  // Sicherstellen, dass die Startreihenfolge nicht schon richtig ist
+  if(pool.every((x,n)=>x.n===n) && pool.length>1) pool.reverse();
+  function draw(){
+    view.innerHTML = `${tag(idx)}
+    <p class="muted">Zitat ${k+1} von ${QUOTES.length} · ${k<3?"Vorgänger Kants":"Immanuel Kant"}</p>
+    <h2>Setze das Zitat zusammen</h2>
+    <p class="small muted">Tippe die Bausteine in der richtigen Reihenfolge an. Antippen im Rahmen nimmt einen Baustein zurück.</p>
+    <div class="answer" id="ans">${picked.map((x,n)=>`<button class="chip" data-back="${n}">${esc(x.c)}</button>`).join("") || `<span class="muted small">Hier entsteht das Zitat …</span>`}</div>
+    <div class="pool">${pool.filter(x=>!picked.includes(x)).map(x=>`<button class="chip" data-take="${x.n}">${esc(x.c)}</button>`).join("")}</div>
+    <div class="src">— ${esc(Q.who)}, ${esc(Q.src)}</div>
+    <div class="row">
+      <button class="btn" id="check" ${picked.length<Q.chunks.length?"disabled":""}>Prüfen</button>
+      <button class="btn ghost" id="hint">Tipp</button>
+    </div>
+    <div id="fb"></div>`;
+    view.querySelectorAll("[data-take]").forEach(b=>b.onclick=()=>{ picked.push(pool.find(x=>x.n==b.dataset.take)); draw(); });
+    view.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>{ picked.splice(+b.dataset.back,1); draw(); });
+    $("#hint").onclick=()=>{
+      hints++;
+      // richtigen Anfang behalten, nächsten richtigen Baustein ergänzen
+      let n=0; while(n<picked.length && picked[n].n===n) n++;
+      picked = picked.slice(0,n);
+      if(n<Q.chunks.length) picked.push(pool.find(x=>x.n===n));
+      draw();
+    };
+    $("#check").onclick=()=>{
+      tries++;
+      const ok = picked.every((x,n)=>x.n===n);
+      if(ok){
+        const pts = Math.max(0, (tries===1?3:tries===2?2:1) - hints);
+        addScore(pts); understand(pts);
+      } else {
+        const a=$("#ans"); a.classList.remove("bad"); void a.offsetWidth; a.classList.add("bad");
+        let n=0; while(n<picked.length && picked[n].n===n) n++;
+        $("#fb").innerHTML = `<div class="feedback bad">Noch nicht. Die ersten ${n} Baustein${n===1?" ist":"e sind"} richtig. Achte auf Satzbau und Sinn.</div>`;
+      }
+    };
+  }
+  function understand(pts){
+    view.innerHTML = `${tag(idx)}
+    <div class="answer ok"><span class="quote">„${esc(Q.chunks.join(" "))}“</span></div>
+    <div class="src">— ${esc(Q.who)}, ${esc(Q.src)} · +${pts} ★</div>
+    <h2 style="margin-top:14px">Was heißt das?</h2><p>${esc(Q.q)}</p>
+    <div class="opts">${shuffle(Q.o.map((t,n)=>({t,n}))).map(x=>`<button class="opt" data-n="${x.n}">${esc(x.t)}</button>`).join("")}</div>
+    <div id="fb"></div>`;
+    view.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+      const right = +b.dataset.n===Q.a;
+      view.querySelectorAll(".opt").forEach(o=>{ o.disabled=true; if(+o.dataset.n===Q.a) o.classList.add("right"); });
+      if(!right) b.classList.add("wrong"); else addScore(2);
+      $("#fb").innerHTML = `<div class="feedback ${right?"ok":"bad"}"><b>${right?"Richtig. ":"Nicht ganz. "}</b>${esc(Q.ex)}</div>
+      <button class="btn" id="next">${k+1<QUOTES.length?"Nächstes Zitat":"Weiter zur nächsten Stufe"}</button>`;
+      $("#next").onclick=()=>{ S.i++; save(); render(); };
+    });
+  }
+  draw();
+}
+
+/* Stufe 2: Beispiele */
+function vExamples(){
+  const idx=2, k=S.i, X=EXAMPLES[k];
+  if(!X){ finishStage(idx); return; }
+  const others = shuffle(EXAMPLES.filter(e=>e!==X)).slice(0,2);
+  const opts = shuffle([X,...others]);
+  const Q = QUOTES[X.qi];
+  view.innerHTML = `${tag(idx)}
+  <p class="muted">Aufgabe ${k+1} von ${EXAMPLES.length}</p>
+  <h2>Welches Beispiel passt zum Zitat?</h2>
+  <div class="stmt">„${esc(Q.chunks.join(" "))}“<div class="src">— ${esc(Q.who)}</div></div>
+  <div class="opts">${opts.map(o=>`<button class="opt" data-q="${o.qi}">${esc(o.ex)}</button>`).join("")}</div>
+  <div id="fb"></div>`;
+  view.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    const right = +b.dataset.q===X.qi;
+    view.querySelectorAll(".opt").forEach(o=>{ o.disabled=true; if(+o.dataset.q===X.qi) o.classList.add("right"); });
+    if(!right) b.classList.add("wrong"); else addScore(2);
+    $("#fb").innerHTML = `<div class="feedback ${right?"ok":"bad"}"><b>${right?"Passt! ":"Das passende Beispiel ist markiert. "}</b>${esc(Q.ex)}</div>
+    <button class="btn" id="next">${k+1<EXAMPLES.length?"Weiter":"Weiter zur nächsten Stufe"}</button>`;
+    $("#next").onclick=()=>{ S.i++; save(); render(); };
+  });
+}
+
+/* Stufe 3: Positionen */
+function vPositions(){
+  const idx=3, k=S.i, P=POSITIONS[k];
+  if(!P){ finishStage(idx); return; }
+  const names={R:"Rationalismus",E:"Empirismus",T:"Kant: Transzendentalphilosophie"};
+  view.innerHTML = `${tag(idx)}
+  <p class="muted">Aussage ${k+1} von ${POSITIONS.length}</p>
+  <h2>Wer würde das sagen?</h2>
+  <div class="stmt">${esc(P.t)}</div>
+  <div class="bins">
+    <button class="bin R" data-p="R">Rationalismus<small>Quelle: Verstand</small></button>
+    <button class="bin E" data-p="E">Empirismus<small>Quelle: Sinne</small></button>
+    <button class="bin T" data-p="T">Kant<small>Sinne + Verstand</small></button>
+  </div>
+  <div id="fb"></div>`;
+  view.querySelectorAll(".bin").forEach(b=>b.onclick=()=>{
+    const right = b.dataset.p===P.p;
+    view.querySelectorAll(".bin").forEach(o=>o.disabled=true);
+    if(right) addScore(2);
+    $("#fb").innerHTML = `<div class="feedback ${right?"ok":"bad"}"><b>${right?"Richtig. ":"Gemeint ist: "}</b><span class="pill ${P.p}">${names[P.p]}</span><br>${esc(P.e)}</div>
+    <button class="btn" id="next">${k+1<POSITIONS.length?"Weiter":"Weiter zur nächsten Stufe"}</button>`;
+    $("#next").onclick=()=>{ S.i++; save(); render(); };
+  });
+}
+
+/* Stufe 4: Brillen-Labor */
+function vLab(){
+  const idx=4;
+  let L={R:false,Z:false,K:false}, tried={R:false,Z:false,K:false}, qi=0, anim=null;
+  function captions(){
+    if(!L.R && !L.Z && !L.K) return "Ohne Brille (Gedankenmodell): nur ungeordnete Empfindungen – hell, rot, laut, hart. Kein Gegenstand, kein Vorher, kein Weil.";
+    if(!L.R) return L.K && !L.Z ? "Ursache ohne Zeit? Unmöglich: Ein „weil“ braucht ein Vorher und Nachher. Kausalität setzt Zeit voraus." : "Ohne Raum gibt es kein „neben“ und kein „wo“: Die Empfindungen wechseln, aber nichts steht irgendwo.";
+    if(L.R && !L.Z) return L.K ? "Raum und Ursache, aber keine Zeit: Es gibt Dinge, doch nichts kann geschehen – also auch nichts bewirken." : "Mit der Raum-Linse ordnen sich die Empfindungen zu zwei Kugeln nebeneinander. Aber nichts geschieht.";
+    if(L.R && L.Z && !L.K) return "Raum und Zeit: Kugel A rollt, danach rollt B. Aber hat A B angestoßen – oder ist das nur Zufall? (Das ist Humes Problem.)";
+    return "Alle drei Linsen: Weil A die Kugel B anstößt, rollt B. Erst jetzt ist es Erfahrung: ein geordnetes, notwendiges Geschehen – für alle Menschen gleich.";
+  }
+  function draw(){
+    const allTried = tried.R && tried.Z && tried.K;
+    view.innerHTML = `${tag(idx)}
+    <h2>Setz Kants Brille auf</h2>
+    <p class="small muted">Schalte die drei Linsen ein und aus. Beobachte, was aus denselben Empfindungen wird.</p>
+    <div class="lab">
+      <svg id="scene" viewBox="0 0 400 200" role="img" aria-label="Szene mit Billardkugeln"></svg>
+      <div class="lenses">
+        <button class="lens ${L.R?"on":""}" data-l="R">Raum</button>
+        <button class="lens ${L.Z?"on":""}" data-l="Z">Zeit</button>
+        <button class="lens ${L.K?"on":""}" data-l="K">Ursache</button>
+      </div>
+      <div class="feedback">${captions()}</div>
+    </div>
+    ${allTried && L.R && L.Z && L.K ? `<div id="labq"></div>` : `<p class="small muted">${allTried?"Schalte alle drei Linsen gleichzeitig ein.":"Probiere jede Linse mindestens einmal aus."}</p>`}`;
+    view.querySelectorAll(".lens").forEach(b=>b.onclick=()=>{ L[b.dataset.l]=!L[b.dataset.l]; tried[b.dataset.l]=true; draw(); });
+    scene();
+    if($("#labq")) question();
+  }
+  function scene(){
+    if(anim) cancelAnimationFrame(anim);
+    const svg=$("#scene"); if(!svg) return;
+    const ns="http://www.w3.org/2000/svg";
+    let t0=performance.now();
+    const specks = Array.from({length:70},(_,i)=>({x:Math.random()*400,y:Math.random()*200,c:["#ff6b6b","#ffd166","#7fb2ff","#ffffff","#7be0b0"][i%5],r:2+Math.random()*3}));
+    function frame(now){
+      const t=((now-t0)/1000)%4;
+      svg.innerHTML="";
+      if(L.R){
+        // Tisch
+        const tbl=document.createElementNS(ns,"rect"); Object.entries({x:10,y:30,width:380,height:150,rx:14,fill:"#0f5132",stroke:"#5a3a1a","stroke-width":8}).forEach(([k,v])=>tbl.setAttribute(k,v)); svg.appendChild(tbl);
+        let ax=90, bx=230;
+        if(L.Z){ ax = t<1.2 ? 90+ (196-90)*(t/1.2) : 196; bx = t<1.2 ? 230 : Math.min(340, 230+(t-1.2)*80); }
+        [[ax,"#ffffff","A"],[bx,"#ff6b6b","B"]].forEach(([x,c,l])=>{
+          const g=document.createElementNS(ns,"circle"); g.setAttribute("cx",x); g.setAttribute("cy",105); g.setAttribute("r",17); g.setAttribute("fill",c); svg.appendChild(g);
+          const tx=document.createElementNS(ns,"text"); tx.setAttribute("x",x); tx.setAttribute("y",111); tx.setAttribute("text-anchor","middle"); tx.setAttribute("font-size","15"); tx.setAttribute("font-weight","700"); tx.setAttribute("fill","#111"); tx.textContent=l; svg.appendChild(tx);
+        });
+        if(L.Z && L.K && t>1.1){
+          const tx=document.createElementNS(ns,"text"); tx.setAttribute("x",200); tx.setAttribute("y",62); tx.setAttribute("text-anchor","middle"); tx.setAttribute("font-size","20"); tx.setAttribute("font-weight","700"); tx.setAttribute("fill","#f2c14e"); tx.textContent="A stößt B → B rollt, WEIL …"; svg.appendChild(tx);
+        }
+        if(L.Z){ const c=document.createElementNS(ns,"text"); c.setAttribute("x",380); c.setAttribute("y",172); c.setAttribute("text-anchor","end"); c.setAttribute("font-size","12"); c.setAttribute("fill","#cfe"); c.textContent="t = "+t.toFixed(1)+" s"; svg.appendChild(c); }
+      } else {
+        specks.forEach((s,i)=>{
+          const on = L.Z ? (Math.floor(t*4)%5===i%5) : (Math.random()>.25);
+          const d=document.createElementNS(ns,"circle"); d.setAttribute("cx",s.x); d.setAttribute("cy",s.y); d.setAttribute("r",s.r); d.setAttribute("fill",s.c); d.setAttribute("opacity",on?0.9:0.15); svg.appendChild(d);
+        });
+        const tx=document.createElementNS(ns,"text"); tx.setAttribute("x",200); tx.setAttribute("y",106); tx.setAttribute("text-anchor","middle"); tx.setAttribute("font-size","16"); tx.setAttribute("fill","rgba(255,255,255,.75)"); tx.textContent= "hell · rot · laut · hart · glatt"; svg.appendChild(tx);
+      }
+      anim=requestAnimationFrame(frame);
+    }
+    anim=requestAnimationFrame(frame);
+  }
+  function question(){
+    const Q=LABQ[qi], box=$("#labq");
+    box.innerHTML = `<h2 style="margin-top:16px">Frage ${qi+1} von ${LABQ.length}</h2><p>${esc(Q.q)}</p>
+    <div class="opts">${shuffle(Q.o.map((t,n)=>({t,n}))).map(x=>`<button class="opt" data-n="${x.n}">${esc(x.t)}</button>`).join("")}</div><div id="fb"></div>`;
+    box.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+      const right=+b.dataset.n===Q.a;
+      box.querySelectorAll(".opt").forEach(o=>{o.disabled=true; if(+o.dataset.n===Q.a) o.classList.add("right");});
+      if(!right) b.classList.add("wrong"); else addScore(3);
+      $("#fb").innerHTML=`<div class="feedback ${right?"ok":"bad"}">${esc(Q.e)}</div><button class="btn" id="next">${qi+1<LABQ.length?"Nächste Frage":"Weiter zur nächsten Stufe"}</button>`;
+      $("#next").onclick=()=>{ qi++; if(qi<LABQ.length) question(); else { if(anim) cancelAnimationFrame(anim); finishStage(idx);} };
+    });
+  }
+  draw();
+}
+
+/* Stufe 5: Grenzen */
+function vLimits(){
+  const idx=5, k=S.i, X=LIMITS[k];
+  if(!X){ finishStage(idx); return; }
+  view.innerHTML = `${tag(idx)}
+  <p class="muted">Aussage ${k+1} von ${LIMITS.length}</p>
+  <h2>Was können wir nach Kant wissen?</h2>
+  <div class="stmt">${esc(X.t)}</div>
+  <div class="bins">${LIMIT_BINS.map((b,n)=>`<button class="bin ${["T","E","R"][n]}" data-b="${n}">${b[0]}<small>${b[1]}</small></button>`).join("")}</div>
+  <div id="fb"></div>`;
+  view.querySelectorAll(".bin").forEach(b=>b.onclick=()=>{
+    const right=+b.dataset.b===X.b;
+    view.querySelectorAll(".bin").forEach(o=>o.disabled=true);
+    if(right) addScore(2);
+    $("#fb").innerHTML=`<div class="feedback ${right?"ok":"bad"}"><b>${right?"Richtig. ":"Gemeint ist: „"+LIMIT_BINS[X.b][0]+"“. "}</b>${esc(X.e)}</div>
+    <button class="btn" id="next">${k+1<LIMITS.length?"Weiter":"Zum Abschluss"}</button>`;
+    $("#next").onclick=()=>{ S.i++; save(); render(); };
+  });
+}
+
+/* Stufe 6: Abschluss */
+function vFinal(){
+  const idx=6;
+  const firsts=["„Ja – unsere Sinne bilden die Welt ab.“","„Teilweise – manches täuscht, aber vieles stimmt.“","„Nein – jeder hat sein eigenes Bild, sicher wissen kann man nichts.“"];
+  const kantSays=[
+   "Kant widerspricht: Wir sehen die Welt nie „an sich“, sondern immer durch unsere Formen (Raum, Zeit, Ursache).",
+   "Kant schärft das: Nicht einzelne Täuschungen sind das Problem – wir erkennen grundsätzlich nur Erscheinungen. Über diese aber gibt es sicheres Wissen.",
+   "Kant widerspricht: Die Formen sind bei allen Menschen gleich. Darum gibt es sicheres, gemeinsames Wissen – nur eben über Erscheinungen."];
+  view.innerHTML = `${tag(idx)}
+  <h2>Zurück zu deinem ersten Urteil</h2>
+  <p>Zu Beginn hast du gesagt: <b>${S.first!==null?firsts[S.first]:"–"}</b></p>
+  <div class="feedback">${S.first!==null?kantSays[S.first]:""}</div>
+  <h2 style="margin-top:16px">Und jetzt du</h2>
+  <p>Beantworte die Frage <b>„Was können wir nach Kant wissen?“</b> in 2–3 Sätzen. Nutze ein Zitat und ein Beispiel.</p>
+  <p class="small muted">Satzanfang: „Nach Kant können wir … wissen, weil … Ein Beispiel ist … Nicht wissen können wir …“</p>
+  <textarea id="txt" placeholder="Deine Antwort …">${esc(S.text||"")}</textarea>
+  <div class="row"><button class="btn" id="show">Mit Musterantwort vergleichen</button></div>
+  <div id="fb"></div>`;
+  $("#txt").oninput=e=>{ S.text=e.target.value; save(); };
+  $("#show").onclick=()=>{
+    if((S.text||"").trim().length<40){ $("#fb").innerHTML=`<div class="feedback bad">Schreib erst deine eigene Antwort (mindestens zwei Sätze).</div>`; return; }
+    addScore(5);
+    $("#fb").innerHTML=`<div class="merksatz"><b>Musterantwort:</b> Nach Kant können wir sicher wissen, was für jede mögliche Erfahrung gilt, weil wir es selbst „in die Dinge legen“: Raum, Zeit und Kausalität. Dass jede Veränderung eine Ursache hat, wissen wir deshalb vorab. Was die Dinge konkret sind, lehrt die Erfahrung, denn „Gedanken ohne Inhalt sind leer, Anschauungen ohne Begriffe sind blind“. Nicht wissen können wir, wie die Welt „an sich“ ist, und nichts, was jede Erfahrung übersteigt, etwa Gott oder die Unsterblichkeit der Seele.</div>
+    <p class="small muted">Prüfe deine Antwort: Hast du (1) sicheres Wissen a priori, (2) Erfahrungswissen und (3) die Grenze genannt?</p>
+    <button class="btn" id="end">Abschluss</button>`;
+    $("#end").onclick=()=>finishStage(idx);
+  };
+}
+
+function vEnd(){
+  const max = QUOTES.length*5 + EXAMPLES.length*2 + POSITIONS.length*2 + LABQ.length*3 + LIMITS.length*2 + 5;
+  view.innerHTML = `<p class="stage-tag">Geschafft</p>
+  <h2>Kants kopernikanische Wende in einem Satz</h2>
+  <div class="merksatz">Nicht unser Erkennen richtet sich nach den Dingen, sondern die Dinge, wie sie uns erscheinen, richten sich nach unseren Erkenntnisformen. Darum ist sicheres Wissen möglich – aber nur über Erscheinungen, nicht über die Dinge an sich.</div>
+  <p class="center" style="font-size:1.4rem;margin-top:16px">★ ${S.score} von ${max}</p>
+  <p class="center muted small">Zeige diese Seite deiner Lehrkraft.</p>
+  ${vMap()}
+  <button class="btn ghost" id="reset">Von vorn beginnen</button>`;
+  bindMap(); $("#reset").onclick=confirmReset;
+}
+
+/* ===== Hintergrund: Sonnensystem ===== */
+(function sky(){
+  const c=$("#sky"), x=c.getContext("2d");
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let W,H,stars=[];
+  function size(){ W=c.width=innerWidth*devicePixelRatio; H=c.height=innerHeight*devicePixelRatio; stars=Array.from({length:160},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.4*devicePixelRatio,p:Math.random()*6})); }
+  size(); addEventListener("resize",size);
+  const planets=[{d:.12,s:1.6,r:3,c:"#b9a89a"},{d:.19,s:1.2,r:5,c:"#e8c27a"},{d:.27,s:1,r:5.5,c:"#5fa8ff",earth:true},{d:.35,s:.8,r:4.5,c:"#e0714f"},{d:.48,s:.43,r:11,c:"#d9b38c"},{d:.62,s:.32,r:9,c:"#e6d29a",ring:true}];
+  function draw(t){
+    x.clearRect(0,0,W,H);
+    stars.forEach(s=>{ x.globalAlpha=.35+.35*Math.sin(t/900+s.p); x.fillStyle="#fff"; x.beginPath(); x.arc(s.x,s.y,s.r,0,7); x.fill(); });
+    x.globalAlpha=1;
+    const cx=W*.78, cy=H*.82, base=Math.max(W,H)*.9;
+    const g=x.createRadialGradient(cx,cy,0,cx,cy,60*devicePixelRatio); g.addColorStop(0,"rgba(255,220,120,1)"); g.addColorStop(.4,"rgba(242,170,60,.7)"); g.addColorStop(1,"rgba(242,170,60,0)");
+    x.fillStyle=g; x.beginPath(); x.arc(cx,cy,60*devicePixelRatio,0,7); x.fill();
+    planets.forEach((p,i)=>{
+      const R=p.d*base;
+      x.strokeStyle="rgba(255,255,255,.07)"; x.lineWidth=1*devicePixelRatio; x.beginPath(); x.ellipse(cx,cy,R,R*.42,-.25,0,7); x.stroke();
+      const a=(reduce?0:t/1000)*p.s*.25 + i*1.3;
+      const px=cx+Math.cos(a)*R*Math.cos(-.25)-Math.sin(a)*R*.42*Math.sin(-.25);
+      const py=cy+Math.cos(a)*R*Math.sin(-.25)+Math.sin(a)*R*.42*Math.cos(-.25);
+      x.fillStyle=p.c; x.beginPath(); x.arc(px,py,p.r*devicePixelRatio,0,7); x.fill();
+      if(p.ring){ x.strokeStyle="rgba(230,210,154,.6)"; x.beginPath(); x.ellipse(px,py,p.r*2*devicePixelRatio,p.r*.6*devicePixelRatio,.3,0,7); x.stroke(); }
+      if(p.earth){ // kleine Brille auf der Erde: der Beobachter dreht sich mit
+        x.strokeStyle="rgba(242,193,78,.9)"; x.lineWidth=1.4*devicePixelRatio;
+        const s=devicePixelRatio; x.beginPath(); x.arc(px-5*s,py-11*s,3.2*s,0,7); x.stroke(); x.beginPath(); x.arc(px+5*s,py-11*s,3.2*s,0,7); x.stroke();
+        x.beginPath(); x.moveTo(px-1.8*s,py-11*s); x.lineTo(px+1.8*s,py-11*s); x.stroke();
+      }
+    });
+    if(!reduce) requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+
+hud(); render();
+</script>
+</body>
+</html>
