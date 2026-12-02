@@ -69,6 +69,11 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 .merksatz{border:2px solid var(--gold);border-radius:14px;padding:14px;margin-top:12px;background:rgba(242,193,78,.08);font-family:Georgia,serif;font-size:1.08rem}
 .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.78rem;font-weight:700;color:#0b1020}
 .pill.R{background:var(--R)} .pill.E{background:var(--E)} .pill.T{background:var(--T)}
+.lead{font-family:Georgia,serif;font-size:1.12rem;padding:12px 14px;border-radius:12px;background:rgba(242,193,78,.1);border:1px solid rgba(242,193,78,.35);margin:4px 0 10px}
+.lead span{display:block;font-family:system-ui,sans-serif;font-size:.72rem;text-transform:uppercase;letter-spacing:1.2px;color:var(--gold);margin-bottom:2px}
+.chip.reveal{animation:glow .7s ease-out forwards}
+@keyframes glow{0%{transform:scale(1);box-shadow:0 0 0 rgba(242,193,78,0)}40%{transform:scale(1.12);box-shadow:0 0 18px rgba(242,193,78,.9);background:#6b5414}100%{transform:scale(1);box-shadow:0 0 6px rgba(242,193,78,.4)}}
+@media (prefers-reduced-motion: reduce){.chip.reveal{animation:none}}
 .small{font-size:.85rem}
 .center{text-align:center}
 @media (max-width:480px){.quote{font-size:1.05rem}.chip{font-size:.95rem}.bin{font-size:.82rem}}
@@ -93,71 +98,98 @@ const VIDEO_URL = ""; // optional: Link zum Erklärvideo eintragen, dann erschei
 /* ===== Daten ===== */
 const QUOTES = [
  {who:"René Descartes", src:"Meditationen (1641)", pos:"R",
-  chunks:["Ich denke,","also","bin ich."],
+  lead:"Gibt es irgendetwas, woran man nicht zweifeln kann?",
+  hint:"Was tust du gerade, während du an allem zweifelst?",
+  frags:["Ich","denke,","also","bin","ich."], decoys:["zweifle","sehe"],
   q:"Was ist für Descartes unbezweifelbar sicher?",
   o:["Dass ich denke, während ich an allem zweifle.","Dass mich meine Sinne nicht täuschen.","Dass es die Außenwelt wirklich gibt."], a:0,
   ex:"Selbst wenn alles Täuschung wäre: Wer zweifelt, denkt. Sicheres Wissen beginnt für den Rationalisten im Denken, nicht in den Sinnen."},
  {who:"Leitsatz des Empirismus", src:"u. a. John Locke", pos:"E",
-  chunks:["Nichts ist im Verstand,","was nicht vorher","in den Sinnen war."],
+  lead:"Woher kommt alles, was wir im Kopf haben?",
+  hint:"Der Empirist denkt an eine Reihenfolge: Was kommt zuerst – die Sinne oder der Verstand?",
+  frags:["Nichts","ist","im Verstand,","was","nicht","vorher","in den Sinnen","war."], decoys:["nachher","in der Vernunft"],
   q:"Was müsste nach diesem Satz auch für die Mathematik gelten?",
   o:["Auch „7 + 5 = 12“ müsste letztlich aus Erfahrung stammen.","Mathematik ist angeboren.","Mathematik kann man gar nicht wissen."], a:0,
   ex:"Genau hier hakt der Rationalist Leibniz ein: „… außer dem Verstand selbst.“ Wie kann ein Satz aus Erfahrung stammen und trotzdem ausnahmslos gelten?"},
  {who:"David Hume", src:"Untersuchung über den menschlichen Verstand (1748)", pos:"E",
-  chunks:["Die Gewohnheit","ist also","die große Führerin","im menschlichen Leben."],
+  lead:"Warum erwarten wir, dass die Sonne morgen wieder aufgeht?",
+  hint:"Nicht Einsicht lenkt uns, sondern Wiederholung. Wie nennt man das, was durch Wiederholung entsteht?",
+  frags:["Die Gewohnheit","ist","also","die große","Führerin","im menschlichen","Leben."], decoys:["die Vernunft","Einsicht"],
   q:"Warum erwarten wir laut Hume, dass die Sonne morgen aufgeht?",
   o:["Weil wir es oft gesehen haben – aus Gewohnheit.","Weil wir die notwendige Ursache direkt sehen.","Weil man es logisch beweisen kann."], a:0,
   ex:"Wir sehen nur, dass B oft auf A folgt, nie ein notwendiges „weil“. Dann wäre aber auch Naturwissenschaft nur Gewohnheit. Genau dieses Problem lässt Kant nicht los."},
  {who:"Immanuel Kant", src:"Prolegomena (1783), Vorrede", pos:"T",
-  chunks:["Ich gestehe frei:","die Erinnerung des David Hume","war eben dasjenige,","was mir vor vielen Jahren zuerst","den dogmatischen Schlummer","unterbrach."],
+  lead:"Was hat Kant überhaupt zum Nachdenken über Erkenntnis gebracht?",
+  hint:"Hume hat Kant „geweckt“. Woraus wird man geweckt – und was passiert dabei mit dem Schlaf?",
+  frags:["Ich gestehe","frei:","die Erinnerung","des David Hume","war","eben dasjenige,","was mir","vor vielen Jahren","zuerst","den dogmatischen","Schlummer","unterbrach."], decoys:["Traum","bestätigte"],
   q:"Woraus hat Hume Kant „geweckt“?",
   o:["Aus dem Vertrauen, man könne allein durch Denken sicher über die Welt urteilen.","Aus dem blinden Vertrauen in die Sinne.","Aus seinem Mittagsschlaf."], a:0,
   ex:"„Dogmatisch“ meint: Behauptungen ohne Prüfung, ob die Vernunft das überhaupt kann. Hume zeigt: Woher stammt das „weil“? Kant will nun die Vernunft selbst prüfen – eine „Kritik der reinen Vernunft“."},
  {who:"Immanuel Kant", src:"Kritik der reinen Vernunft (KrV), B 1", pos:"T",
-  chunks:["Wenn aber gleich","alle unsere Erkenntnis","mit der Erfahrung anhebt,","so entspringt sie darum doch nicht","eben alle","aus der Erfahrung."],
+  lead:"Stammt wirklich alles Wissen aus der Erfahrung?",
+  hint:"Achte auf zwei Verben: „anheben“ heißt anfangen, „entspringen“ heißt herkommen. Kant gibt dem Empirismus erst recht – und schränkt dann ein.",
+  frags:["Wenn aber","gleich","alle unsere","Erkenntnis","mit der Erfahrung","anhebt,","so entspringt","sie darum","doch nicht","eben alle","aus der Erfahrung."], decoys:["aus dem Verstand","mit dem Denken"],
   q:"Was ist der Unterschied zwischen „anheben“ und „entspringen“?",
   o:["Zeitlich beginnt alles mit Erfahrung, aber nicht alles stammt inhaltlich aus ihr.","Beides bedeutet dasselbe.","Erfahrung ist für Erkenntnis überflüssig."], a:0,
   ex:"Kant gibt den Empiristen recht (ohne Erfahrung kein Anfang) und den Rationalisten (manches stammt aus uns selbst). Das ist der Kern seiner Vermittlung."},
  {who:"Immanuel Kant", src:"KrV, B XVI", pos:"T",
-  chunks:["Bisher nahm man an,","alle unsere Erkenntnis müsse sich","nach den Gegenständen richten; […]","man versuche es daher einmal, ob wir […] besser fortkommen,","dass wir annehmen,","die Gegenstände müssen sich","nach unserem Erkenntnis richten."],
+  lead:"Wenn sicheres Wissen nicht aus den Dingen stammt – wie ist es dann möglich?",
+  hint:"Kant dreht eine Richtung um: Zuerst richtet sich das eine nach dem anderen – im Versuch dann umgekehrt.",
+  frags:["Bisher","nahm man an,","alle unsere","Erkenntnis","müsse sich","nach den Gegenständen","richten; […]","man versuche es","daher einmal,","ob wir […]","besser fortkommen,","dass wir annehmen,","die Gegenstände","müssen sich","nach unserem","Erkenntnis","richten."], decoys:["nach den Sinnen"],
   q:"Was genau dreht Kant um?",
   o:["Nicht unser Erkennen richtet sich nach den Dingen, sondern die Dinge, wie sie uns erscheinen, nach unseren Erkenntnisformen.","Die Dinge entstehen erst, wenn wir an sie denken.","Wir sollen den Sinnen nicht mehr trauen."], a:0,
   ex:"Vorsicht Fehlvorstellung: Kant behauptet nicht, wir erschaffen die Dinge. Wir geben nur die Form vor (Raum, Zeit, Ursache), in der uns alles erscheint – wie eine Brille, die man nie absetzen kann."},
  {who:"Immanuel Kant", src:"KrV, B XVI", pos:"T",
-  chunks:["Es ist hiermit ebenso, als mit den ersten Gedanken des Kopernikus bewandt,","der […] versuchte,","ob es nicht besser gelingen möchte,","wenn er den Zuschauer sich drehen","und dagegen die Sterne","in Ruhe ließ."],
+  lead:"Was hat Kants Idee mit dem Astronomen Kopernikus zu tun?",
+  hint:"Kopernikus lässt nicht mehr den ganzen Himmel um uns kreisen. Wer bewegt sich stattdessen – und wer bleibt in Ruhe?",
+  frags:["Es ist","hiermit ebenso,","als mit den ersten","Gedanken","des Kopernikus","bewandt,","der […] versuchte,","ob es","nicht besser","gelingen möchte,","wenn er","den Zuschauer","sich drehen","und dagegen","die Sterne","in Ruhe ließ."], decoys:["die Sonne","kreisen"],
   q:"Wer ist in Kants Vergleich der „Zuschauer, der sich dreht“?",
   o:["Das erkennende Subjekt mit seinen Erkenntnisformen.","Die Gegenstände der Welt.","Kopernikus selbst."], a:0,
   ex:"Kopernikus erklärt die Himmelsbewegung vom Beobachter aus. Kant erklärt sicheres Wissen vom Erkennenden aus: Was überall und notwendig gilt, stammt aus uns – deshalb können wir es vorab wissen."},
  {who:"Immanuel Kant", src:"KrV, B XVIII", pos:"T",
-  chunks:["dass wir nämlich","von den Dingen","nur das a priori erkennen,","was wir selbst","in sie legen."],
+  lead:"Was können wir über Dinge sicher wissen, bevor wir sie erfahren?",
+  hint:"Sicher vorab wissen kann man nur, was nicht aus den Dingen kommt, sondern von uns selbst stammt.",
+  frags:["dass wir","nämlich","von den Dingen","nur das","a priori","erkennen,","was wir","selbst","in sie","legen."], decoys:["aus ihnen","nehmen"],
   q:"Welches Beispiel passt zu „was wir selbst in sie legen“?",
   o:["Dass jedes Ereignis eine Ursache hat.","Dass Bananen gelb sind.","Dass es heute in Duisburg regnet."], a:0,
   ex:"„A priori“ heißt: vor und unabhängig von Erfahrung gültig. Dass alles eine Ursache hat, wissen wir vorab, weil unser Verstand jede Erfahrung so ordnet. Dass Bananen gelb sind, lehrt erst die Erfahrung."},
  {who:"Immanuel Kant", src:"Prolegomena, § 36", pos:"T",
-  chunks:["Der Verstand","schöpft seine Gesetze (a priori)","nicht aus der Natur,","sondern schreibt sie","dieser vor."],
+  lead:"Woher kommen die Gesetze der Natur, nach denen wir alles erklären?",
+  hint:"Kant kehrt um: Der Verstand liest die Gesetze nicht ab – sondern was tut er? (Das Verb ist trennbar.)",
+  frags:["Der Verstand","schöpft","seine Gesetze","(a priori)","nicht","aus der Natur,","sondern","schreibt","sie","dieser","vor."], decoys:["liest","die Sinne"],
   q:"Heißt das, Naturgesetze sind beliebig erfunden?",
   o:["Nein: Die Grundform (z. B. Ursache–Wirkung) ist für alle Menschen gleich; welche Ursache konkret vorliegt, lehrt die Erfahrung.","Ja: Jeder Mensch macht sich seine eigenen Naturgesetze.","Ja: Physik ist nur eine Meinung."], a:0,
   ex:"Der Unterschied zum Radikalen Konstruktivismus: Bei Kant sind die Formen allgemein und notwendig. Darum ist Wissen über Erscheinungen objektiv – für alle gültig."},
  {who:"Immanuel Kant", src:"KrV, B 75 f.", pos:"T",
-  chunks:["Der Verstand vermag","nichts anzuschauen,","und die Sinne","nichts zu denken.","Nur daraus, dass sie sich vereinigen,","kann Erkenntnis entspringen."],
+  lead:"Reichen die Sinne allein – oder der Verstand allein – für Erkenntnis?",
+  hint:"Was kann der Verstand nicht? Und was können die Sinne nicht? Erst danach: Was muss passieren?",
+  frags:["Der Verstand","vermag","nichts","anzuschauen,","und die Sinne","nichts","zu denken.","Nur daraus,","dass sie","sich vereinigen,","kann","Erkenntnis","entspringen."], decoys:["sich trennen","zu fühlen"],
   q:"Was geschieht, wenn eines von beiden fehlt?",
   o:["Keine Erkenntnis: Ohne Sinne fehlt der Stoff, ohne Verstand die Ordnung.","Der Verstand allein reicht für sicheres Wissen.","Die Sinne allein reichen für sicheres Wissen."], a:0,
   ex:"Kant verbindet beide Lager: Die Sinne liefern den Stoff (Empirismus), der Verstand die Ordnung (Rationalismus). Erst zusammen entsteht Erkenntnis."},
  {who:"Immanuel Kant", src:"KrV, B 75", pos:"T",
-  chunks:["Gedanken","ohne Inhalt","sind leer,","Anschauungen","ohne Begriffe","sind blind."],
+  lead:"Was passiert, wenn Denken und Wahrnehmen getrennt bleiben?",
+  hint:"Gedanken brauchen Stoff – das ist ihr Inhalt. Anschauungen brauchen Ordnung – das leisten Begriffe. Was fehlt jeweils?",
+  frags:["Gedanken","ohne","Inhalt","sind","leer,","Anschauungen","ohne","Begriffe","sind","blind."], decoys:["taub","Gefühle"],
   q:"Gegen wen richtet sich „Anschauungen ohne Begriffe sind blind“?",
   o:["Gegen den Empirismus.","Gegen den Rationalismus.","Gegen niemanden."], a:0,
   ex:"„Blind“: Sinneseindrücke allein ergeben noch keinen Gegenstand (wie Schriftzeichen, die man nicht lesen kann) – Kritik am Empirismus. „Leer“: Denken ohne Erfahrung hat keinen Gegenstand – Kritik am Rationalismus."},
  {who:"Immanuel Kant", src:"KrV, B 59", pos:"T",
-  chunks:["Was es für eine Bewandtnis","mit den Gegenständen an sich […]","haben möge,","bleibt uns","gänzlich unbekannt."],
+  lead:"Können wir die Welt so erkennen, wie sie ganz unabhängig von uns ist?",
+  hint:"„An sich“ heißt: ohne unsere Brille. Kann man je ohne sie hinsehen?",
+  frags:["Was es","für eine","Bewandtnis","mit den","Gegenständen","an sich […]","haben möge,","bleibt","uns","gänzlich","unbekannt."], decoys:["bekannt","Erscheinungen"],
   q:"Was genau bleibt unerkennbar?",
   o:["Wie die Dinge unabhängig von unserer Wahrnehmung beschaffen sind.","Alles – wir können gar nichts wissen.","Die Mathematik."], a:0,
   ex:"Das ist der Preis der Wende: Wir erkennen die Welt nur, wie sie uns erscheint (Erscheinung), nie, wie sie „an sich“ ist (Ding an sich). Über Erscheinungen aber ist sicheres Wissen möglich."},
  {who:"Immanuel Kant", src:"KrV, B 8 f.", pos:"T",
-  chunks:["Die leichte Taube,","indem sie im freien Fluge die Luft teilt,","deren Widerstand sie fühlt,","könnte die Vorstellung fassen,","dass es ihr im luftleeren Raum","noch viel besser gelingen werde."],
+  lead:"Kommt die Vernunft ohne Erfahrung weiter – oder stürzt sie ab?",
+  hint:"Die Taube braucht den Widerstand der Luft, um zu fliegen – glaubt aber, ohne ihn ginge es leichter. Wo wäre das?",
+  frags:["Die leichte","Taube,","indem sie","im freien Fluge","die Luft","teilt,","deren Widerstand","sie fühlt,","könnte","die Vorstellung","fassen,","dass es ihr","im luftleeren","Raum","noch viel","besser","gelingen werde."], decoys:["schwerer","im Nebel"],
   q:"Wofür steht der „luftleere Raum“?",
   o:["Für reines Denken ohne Erfahrung, z. B. Beweise über Gott oder die Seele.","Für das Weltall.","Für Gefühle ohne Verstand."], a:0,
   ex:"Die Erfahrung ist der „Widerstand“, der das Denken trägt. Ohne sie verliert die Vernunft den Halt. Darum kann man Gott, Freiheit oder Unsterblichkeit nicht wissen, nur denken oder glauben."}
 ];
+QUOTES.forEach(Q=>{ Q.text = Q.frags.join(" "); });
 
 const EXAMPLES = [
  {qi:0, ex:"Selbst wenn ich alles nur träume: Dass ich gerade zweifle, kann ich nicht bezweifeln."},
@@ -277,52 +309,56 @@ function confirmReset(){
 }
 
 /* Stufe 1: Strukturlegen + Verstehensfrage */
+function norm(t){ return t.replace(/\[…\]/g,"").replace(/[.,;:!?()„“"]/g,"").replace(/\s+/g," ").trim().toLocaleLowerCase("de"); }
 function vPuzzle(){
   const idx=1, k=S.i, Q=QUOTES[k];
   if(!Q){ finishStage(idx); return; }
-  let picked=[], tries=0, hints=0;
-  const pool = shuffle(Q.chunks.map((c,n)=>({c,n})));
-  // Sicherstellen, dass die Startreihenfolge nicht schon richtig ist
-  if(pool.every((x,n)=>x.n===n) && pool.length>1) pool.reverse();
-  function draw(){
+  const target = Q.frags.map(norm);
+  // Bausteine: echte + Störer, alle klein und ohne Satzzeichen
+  let pool = shuffle([...Q.frags.map((f,n)=>({id:"f"+n, t:norm(f), real:true})), ...Q.decoys.map((d,n)=>({id:"d"+n, t:norm(d), real:false}))]);
+  let picked=[], tries=0, hintStep=0, cost=0, solved=false;
+  const ok = () => picked.length===target.length && picked.every((x,n)=>x.t===target[n]);
+  const prefix = () => { let n=0; while(n<picked.length && picked[n].t===target[n]) n++; return n; };
+  function draw(msg){
     view.innerHTML = `${tag(idx)}
-    <p class="muted">Zitat ${k+1} von ${QUOTES.length} · ${k<3?"Vorgänger Kants":"Immanuel Kant"}</p>
-    <h2>Setze das Zitat zusammen</h2>
-    <p class="small muted">Tippe die Bausteine in der richtigen Reihenfolge an. Antippen im Rahmen nimmt einen Baustein zurück.</p>
-    <div class="answer" id="ans">${picked.map((x,n)=>`<button class="chip" data-back="${n}">${esc(x.c)}</button>`).join("") || `<span class="muted small">Hier entsteht das Zitat …</span>`}</div>
-    <div class="pool">${pool.filter(x=>!picked.includes(x)).map(x=>`<button class="chip" data-take="${x.n}">${esc(x.c)}</button>`).join("")}</div>
-    <div class="src">— ${esc(Q.who)}, ${esc(Q.src)}</div>
+    <p class="muted">Zitat ${k+1} von ${QUOTES.length} · ${esc(Q.who)}</p>
+    <div class="lead"><span>Leitfrage</span>${esc(Q.lead)}</div>
+    <p class="small muted">Setze die Antwort aus den Bausteinen zusammen. ${Q.decoys.length} Baustein${Q.decoys.length>1?"e gehören":" gehört"} nicht dazu. Antippen im Rahmen nimmt einen Baustein zurück.</p>
+    <div class="answer" id="ans">${picked.map((x,n)=>`<button class="chip" data-back="${n}">${esc(x.t)}</button>`).join("") || `<span class="muted small">Hier entsteht das Zitat …</span>`}</div>
+    <div class="pool">${pool.filter(x=>!picked.includes(x)).map(x=>`<button class="chip" data-take="${x.id}">${esc(x.t)}</button>`).join("")}</div>
+    <p class="small muted">${picked.length} von ${target.length} Bausteinen gelegt</p>
     <div class="row">
-      <button class="btn" id="check" ${picked.length<Q.chunks.length?"disabled":""}>Prüfen</button>
-      <button class="btn ghost" id="hint">Tipp</button>
+      <button class="btn" id="check" ${picked.length<target.length?"disabled":""}>Prüfen</button>
+      <button class="btn ghost" id="hint">${hintStep===0?"Denkhilfe":"Nächster Baustein"}</button>
     </div>
-    <div id="fb"></div>`;
-    view.querySelectorAll("[data-take]").forEach(b=>b.onclick=()=>{ picked.push(pool.find(x=>x.n==b.dataset.take)); draw(); });
+    <div id="fb">${msg||""}</div>`;
+    view.querySelectorAll("[data-take]").forEach(b=>b.onclick=()=>{ if(picked.length<target.length){ picked.push(pool.find(x=>x.id===b.dataset.take)); draw(); } });
     view.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>{ picked.splice(+b.dataset.back,1); draw(); });
     $("#hint").onclick=()=>{
-      hints++;
-      // richtigen Anfang behalten, nächsten richtigen Baustein ergänzen
-      let n=0; while(n<picked.length && picked[n].n===n) n++;
-      picked = picked.slice(0,n);
-      if(n<Q.chunks.length) picked.push(pool.find(x=>x.n===n));
-      draw();
+      if(hintStep===0){ hintStep=1; draw(`<div class="feedback"><b>Denkhilfe:</b> ${esc(Q.hint)}</div>`); return; }
+      cost++;
+      const n=prefix(); picked=picked.slice(0,n);
+      if(n<target.length){ const nx=pool.find(x=>x.real && !picked.includes(x) && x.t===target[n]); if(nx) picked.push(nx); }
+      draw(`<div class="feedback"><b>Denkhilfe:</b> ${esc(Q.hint)}</div>`);
     };
     $("#check").onclick=()=>{
       tries++;
-      const ok = picked.every((x,n)=>x.n===n);
-      if(ok){
-        const pts = Math.max(0, (tries===1?3:tries===2?2:1) - hints);
-        addScore(pts); understand(pts);
-      } else {
-        const a=$("#ans"); a.classList.remove("bad"); void a.offsetWidth; a.classList.add("bad");
-        let n=0; while(n<picked.length && picked[n].n===n) n++;
-        $("#fb").innerHTML = `<div class="feedback bad">Noch nicht. Die ersten ${n} Baustein${n===1?" ist":"e sind"} richtig. Achte auf Satzbau und Sinn.</div>`;
-      }
+      if(ok()){ solved=true; const pts=Math.max(0,(tries===1?3:tries===2?2:1)-cost); addScore(pts); reveal(pts); return; }
+      const n=prefix(), hasDecoy=picked.some(x=>!x.real);
+      const a=$("#ans"); a.classList.remove("bad"); void a.offsetWidth; a.classList.add("bad");
+      $("#fb").innerHTML = `<div class="feedback bad">Noch nicht. ${n>0?`Die ersten ${n} Bausteine stimmen. `:""}${hasDecoy?"Mindestens ein Baustein passt inhaltlich nicht: Welcher widerspricht der Leitfrage? ":"Alle Bausteine gehören dazu, aber die Reihenfolge stimmt noch nicht. Lies den Satz laut: Ergibt er einen Sinn? "}</div>`;
     };
+  }
+  function reveal(pts){
+    const chips = view.querySelectorAll("#ans .chip");
+    view.querySelectorAll(".pool,.row,#fb").forEach(e=>e.remove());
+    chips.forEach((c,n)=>{ c.disabled=true; setTimeout(()=>{ c.textContent=Q.frags[n]; c.classList.add("reveal"); }, 120*n); });
+    setTimeout(()=>understand(pts), 120*chips.length+900);
   }
   function understand(pts){
     view.innerHTML = `${tag(idx)}
-    <div class="answer ok"><span class="quote">„${esc(Q.chunks.join(" "))}“</span></div>
+    <div class="lead"><span>Leitfrage</span>${esc(Q.lead)}</div>
+    <div class="answer ok"><span class="quote">„${esc(Q.text)}“</span></div>
     <div class="src">— ${esc(Q.who)}, ${esc(Q.src)} · +${pts} ★</div>
     <h2 style="margin-top:14px">Was heißt das?</h2><p>${esc(Q.q)}</p>
     <div class="opts">${shuffle(Q.o.map((t,n)=>({t,n}))).map(x=>`<button class="opt" data-n="${x.n}">${esc(x.t)}</button>`).join("")}</div>
@@ -349,7 +385,7 @@ function vExamples(){
   view.innerHTML = `${tag(idx)}
   <p class="muted">Aufgabe ${k+1} von ${EXAMPLES.length}</p>
   <h2>Welches Beispiel passt zum Zitat?</h2>
-  <div class="stmt">„${esc(Q.chunks.join(" "))}“<div class="src">— ${esc(Q.who)}</div></div>
+  <div class="stmt">„${esc(Q.text)}“<div class="src">— ${esc(Q.who)}</div></div>
   <div class="opts">${opts.map(o=>`<button class="opt" data-q="${o.qi}">${esc(o.ex)}</button>`).join("")}</div>
   <div id="fb"></div>`;
   view.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
