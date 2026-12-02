@@ -74,6 +74,12 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 .chip.reveal{animation:glow .7s ease-out forwards}
 @keyframes glow{0%{transform:scale(1);box-shadow:0 0 0 rgba(242,193,78,0)}40%{transform:scale(1.12);box-shadow:0 0 18px rgba(242,193,78,.9);background:#6b5414}100%{transform:scale(1);box-shadow:0 0 6px rgba(242,193,78,.4)}}
 @media (prefers-reduced-motion: reduce){.chip.reveal{animation:none}}
+.chip{touch-action:none;user-select:none;-webkit-user-select:none}
+.chip.ghost{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-60%) scale(1.08);box-shadow:0 8px 20px rgba(0,0,0,.5);border-color:var(--gold);background:#2b2410}
+.chip.dragging{opacity:.35}
+.chip.ins{box-shadow:-5px 0 0 var(--gold)}
+.answer.drop{background:rgba(242,193,78,.07)}
+.answer.ins-end{border-color:var(--gold)}
 .small{font-size:.85rem}
 .center{text-align:center}
 @media (max-width:480px){.quote{font-size:1.05rem}.chip{font-size:.95rem}.bin{font-size:.82rem}}
@@ -323,7 +329,7 @@ function vPuzzle(){
     view.innerHTML = `${tag(idx)}
     <p class="muted">Zitat ${k+1} von ${QUOTES.length} · ${esc(Q.who)}</p>
     <div class="lead"><span>Leitfrage</span>${esc(Q.lead)}</div>
-    <p class="small muted">Setze die Antwort aus den Bausteinen zusammen. ${Q.decoys.length} Baustein${Q.decoys.length>1?"e gehören":" gehört"} nicht dazu. Antippen im Rahmen nimmt einen Baustein zurück.</p>
+    <p class="small muted">Setze die Antwort aus den Bausteinen zusammen. ${Q.decoys.length} Baustein${Q.decoys.length>1?"e gehören":" gehört"} nicht dazu. Tippe oder ziehe die Bausteine an die richtige Stelle. Zurück in den Vorrat: antippen oder herausziehen.</p>
     <div class="answer" id="ans">${picked.map((x,n)=>`<button class="chip" data-back="${n}">${esc(x.t)}</button>`).join("") || `<span class="muted small">Hier entsteht das Zitat …</span>`}</div>
     <div class="pool">${pool.filter(x=>!picked.includes(x)).map(x=>`<button class="chip" data-take="${x.id}">${esc(x.t)}</button>`).join("")}</div>
     <p class="small muted">${picked.length} von ${target.length} Bausteinen gelegt</p>
@@ -332,8 +338,9 @@ function vPuzzle(){
       <button class="btn ghost" id="hint">${hintStep===0?"Denkhilfe":"Nächster Baustein"}</button>
     </div>
     <div id="fb">${msg||""}</div>`;
-    view.querySelectorAll("[data-take]").forEach(b=>b.onclick=()=>{ if(picked.length<target.length){ picked.push(pool.find(x=>x.id===b.dataset.take)); draw(); } });
-    view.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>{ picked.splice(+b.dataset.back,1); draw(); });
+    enableDrag();
+    view.querySelectorAll("[data-take]").forEach(b=>b.onclick=()=>{ if(b._dragged) return; if(picked.length<target.length){ picked.push(pool.find(x=>x.id===b.dataset.take)); draw(); } });
+    view.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>{ if(b._dragged) return; picked.splice(+b.dataset.back,1); draw(); });
     $("#hint").onclick=()=>{
       if(hintStep===0){ hintStep=1; draw(`<div class="feedback"><b>Denkhilfe:</b> ${esc(Q.hint)}</div>`); return; }
       cost++;
@@ -348,6 +355,41 @@ function vPuzzle(){
       const a=$("#ans"); a.classList.remove("bad"); void a.offsetWidth; a.classList.add("bad");
       $("#fb").innerHTML = `<div class="feedback bad">Noch nicht. ${n>0?`Die ersten ${n} Bausteine stimmen. `:""}${hasDecoy?"Mindestens ein Baustein passt inhaltlich nicht: Welcher widerspricht der Leitfrage? ":"Alle Bausteine gehören dazu, aber die Reihenfolge stimmt noch nicht. Lies den Satz laut: Ergibt er einen Sinn? "}</div>`;
     };
+  }
+  function enableDrag(){
+    const ans=$("#ans");
+    const inAns=(x,y)=>{ const r=ans.getBoundingClientRect(); return x>r.left-24 && x<r.right+24 && y>r.top-24 && y<r.bottom+24; };
+    const insIndex=(x,y)=>{ const cs=[...ans.querySelectorAll(".chip")]; for(let i=0;i<cs.length;i++){ const r=cs[i].getBoundingClientRect(); if(y<r.top || (y<=r.bottom && x<r.left+r.width/2)) return i; } return cs.length; };
+    const clearMark=()=>{ ans.classList.remove("ins-end","drop"); ans.querySelectorAll(".ins").forEach(c=>c.classList.remove("ins")); };
+    const mark=(x,y)=>{ clearMark(); if(!inAns(x,y)) return; ans.classList.add("drop"); const i=insIndex(x,y), cs=ans.querySelectorAll(".chip"); if(i<cs.length) cs[i].classList.add("ins"); else ans.classList.add("ins-end"); };
+    view.querySelectorAll(".chip[data-take],.chip[data-back]").forEach(ch=>{
+      ch.addEventListener("pointerdown",e=>{
+        if(e.button>0) return;
+        const sx=e.clientX, sy=e.clientY; let ghost=null, moved=false;
+        try{ ch.setPointerCapture(e.pointerId); }catch(err){}
+        const move=ev=>{
+          if(!moved && Math.hypot(ev.clientX-sx,ev.clientY-sy)<6) return;
+          if(!moved){ moved=true; ghost=ch.cloneNode(true); ghost.classList.add("ghost"); document.body.appendChild(ghost); ch.classList.add("dragging"); }
+          ghost.style.left=ev.clientX+"px"; ghost.style.top=ev.clientY+"px"; mark(ev.clientX,ev.clientY);
+        };
+        const up=ev=>{
+          ch.removeEventListener("pointermove",move); ch.removeEventListener("pointerup",up); ch.removeEventListener("pointercancel",up);
+          if(!moved) return;
+          ch._dragged=true; ghost.remove(); clearMark();
+          const x=ev.clientX, y=ev.clientY, into=inAns(x,y);
+          if(ch.dataset.back!==undefined){
+            const from=+ch.dataset.back, item=picked[from];
+            if(!into){ picked.splice(from,1); draw(); return; }
+            let to=insIndex(x,y); picked.splice(from,1); if(to>from) to--; picked.splice(to,0,item); draw(); return;
+          }
+          if(!into){ ch.classList.remove("dragging"); return; }
+          const item=pool.find(p=>p.id===ch.dataset.take), to=insIndex(x,y);
+          if(picked.length<target.length) picked.splice(to,0,item); else picked[Math.min(to,picked.length-1)]=item;
+          draw();
+        };
+        ch.addEventListener("pointermove",move); ch.addEventListener("pointerup",up); ch.addEventListener("pointercancel",up);
+      });
+    });
   }
   function reveal(pts){
     const chips = view.querySelectorAll("#ans .chip");
