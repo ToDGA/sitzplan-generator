@@ -69,11 +69,10 @@
 
   .build{min-height:70px;border:2px dashed #B8CDEB;border-radius:8px;padding:10px;background:#F7FAFF;margin-bottom:10px}
   .build .empty{color:#A0A9BA;font-style:italic;padding:14px 4px}
-  .brow{display:flex;align-items:center;gap:12px;margin-bottom:4px}
-  .ctl{display:flex;gap:4px;flex:none}
-  .bblk{min-width:0;overflow-x:auto}
-  .mini{font:inherit;font-size:13px;width:32px;height:32px;padding:0;border:2px solid var(--line);border-radius:6px;background:#fff;color:#3E4457;cursor:pointer}
-  .mini:disabled{opacity:.3;cursor:default}
+  .brow{display:block;margin-bottom:2px;cursor:grab;touch-action:none;user-select:none;position:relative}
+  .brow.dragging{cursor:grabbing;z-index:5;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
+  .brow.out{opacity:.4}
+  .dropline{height:4px;border-radius:2px;background:var(--blue);margin:2px 0 4px}
   .pieces{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
   .pieces .piece{cursor:pointer;border-radius:6px;padding:2px}
   .pieces .piece.used{opacity:.25;pointer-events:none}
@@ -363,18 +362,44 @@ function renderItem(){
     const seq=[];
     const build = el("div",{class:"build"});
     const pieces = el("div",{class:"pieces"});
+    const dragify = (row,pos) => {
+      let y0=0, moved=false, target=pos, line=null;
+      row.addEventListener("pointerdown", ev => { y0=ev.clientY; moved=false; target=pos; row.setPointerCapture(ev.pointerId); });
+      row.addEventListener("pointermove", ev => {
+        if(!row.hasPointerCapture(ev.pointerId)) return;
+        const dy=ev.clientY-y0;
+        if(!moved && Math.abs(dy)<6) return;
+        moved=true; row.classList.add("dragging"); row.style.transform=`translateY(${dy}px)`;
+        const rows=[...build.querySelectorAll(".brow")];
+        target=0; rows.forEach((r,j)=>{ if(j===pos) return; const b=r.getBoundingClientRect(); if(ev.clientY>b.top+b.height/2) target=j+(j<pos?1:0); });
+        if(target>pos) target=Math.min(target,seq.length-1);
+        const out=!inside(build,ev);
+        row.classList.toggle("out",out);
+        if(!line){ line=el("div",{class:"dropline"}); }
+        line.remove();
+        if(!out){ const others=rows.filter((r,j)=>j!==pos); const ref=others[target]; ref?build.insertBefore(line,ref):build.append(line); }
+      });
+      const end = ev => {
+        if(!row.hasPointerCapture(ev.pointerId)) return;
+        row.releasePointerCapture(ev.pointerId);
+        if(line) line.remove();
+        if(!moved || !inside(build,ev)){ seq.splice(pos,1); }
+        else { const [x]=seq.splice(pos,1); seq.splice(target,0,x); }
+        draw();
+      };
+      row.addEventListener("pointerup", end);
+      row.addEventListener("pointercancel", ev=>{ if(row.hasPointerCapture(ev.pointerId)) row.releasePointerCapture(ev.pointerId); draw(); });
+    };
+    const inside = (node,ev) => { const b=node.getBoundingClientRect(); return ev.clientX>=b.left-20 && ev.clientX<=b.right+20 && ev.clientY>=b.top-20 && ev.clientY<=b.bottom+20; };
     const draw = () => {
       build.innerHTML="";
       if(!seq.length) build.append(el("div",{class:"empty"},"Dein Skript ist noch leer."));
-      else seq.forEach((pi,pos)=>{ const row=el("div",{class:"brow"}); const b=el("div",{class:"bblk"}); b.append(sb(it.pieces[pi],0.8));
-        const mk=(t,lab,fn,dis)=>{ const x=el("button",{class:"mini","aria-label":lab,title:lab},t); if(dis) x.disabled=true; x.onclick=fn; return x; };
-        row.append(el("div",{class:"ctl"}, mk("▲","nach oben",()=>{ [seq[pos-1],seq[pos]]=[seq[pos],seq[pos-1]]; draw(); },pos===0), mk("▼","nach unten",()=>{ [seq[pos+1],seq[pos]]=[seq[pos],seq[pos+1]]; draw(); },pos===seq.length-1), mk("✕","entfernen",()=>{ seq.splice(pos,1); draw(); })), b);
-        build.append(row); });
+      else seq.forEach((pi,pos)=>{ const row=el("div",{class:"brow"}); row.append(sb(it.pieces[pi],0.8)); dragify(row,pos); build.append(row); });
       [...pieces.children].forEach((c,j)=>c.classList.toggle("used",seq.includes(j)));
       state.dk=false; dk.classList.remove("on"); setReady(seq.length>0);
     };
     it.pieces.forEach((p,j)=>{ const d=el("div",{class:"piece"}); d.append(sb(p,0.8)); d.onclick=()=>{ seq.push(j); draw(); }; pieces.append(d); });
-    card.append(el("div",{class:"hint"},"Dein Skript (▲ ▼ verschieben, ✕ entfernen):"), build, el("div",{class:"hint"},"Blöcke:"), pieces);
+    card.append(el("div",{class:"hint"},"Dein Skript – ziehen: Reihenfolge ändern · antippen: Block entfernen"), build, el("div",{class:"hint"},"Blöcke:"), pieces);
     draw(); next.disabled=true; getAnswer=()=>seq.map(i=>it.pieces[i]);
   }
 
