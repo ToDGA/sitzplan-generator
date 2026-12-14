@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scratch-Check</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23FFAB19'/%3E%3Ctext x='8' y='12' font-size='10' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3ES%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --blue:#4C97FF; --blue-dark:#3373CC; --bg:#E9F1FC; --line:#D9E3F2; --text:#575E75;
+    --orange:#FF8C1A; --control:#FFAB19; --events:#FFBF00; --green:#59C059; --purple:#9966FF;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--bg)}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:16px}
+  header{background:var(--blue);color:#fff;height:52px;display:flex;align-items:center;padding:0 16px;gap:12px;box-shadow:0 1px 0 var(--blue-dark)}
+  header .logo{font-weight:700;font-size:20px;letter-spacing:.2px}
+  header .tag{margin-left:auto;background:rgba(255,255,255,.2);border-radius:14px;padding:4px 12px;font-size:14px;font-weight:700}
+  main{max-width:760px;margin:20px auto 40px;padding:0 12px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:20px;margin-bottom:16px}
+  .topic{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+  .dot{width:22px;height:22px;border-radius:50%;border:1px solid rgba(0,0,0,.15)}
+  .topic h2{margin:0;font-size:18px;color:var(--text)}
+  .progress{height:8px;background:#fff;border:1px solid var(--line);border-radius:4px;margin-bottom:16px;overflow:hidden}
+  .progress div{height:100%;background:var(--blue);transition:width .3s}
+  h1{font-size:22px;margin:0 0 12px;color:var(--blue-dark)}
+  ul.rules{padding-left:20px;margin:0 0 16px;line-height:1.5}
+  label{display:block;font-weight:700;margin:14px 0 6px}
+  input[type=text]{font:inherit;width:100%;max-width:320px;padding:10px 12px;border:2px solid var(--line);border-radius:8px;outline:none}
+  input[type=text]:focus{border-color:var(--blue)}
+  .err{color:#D2513F;font-size:14px;margin-top:4px;display:none}
+  .btn{font:inherit;font-weight:700;border:none;border-radius:8px;padding:11px 20px;cursor:pointer;background:var(--blue);color:#fff}
+  .btn:hover{background:var(--blue-dark)}
+  .btn:disabled{background:#B8CDEB;cursor:default}
+  .btn.light{background:#fff;color:var(--text);border:2px solid var(--line)}
+  .btn.light.on{border-color:#855CD6;background:#F0EAFF;color:#855CD6}
+  .row{display:flex;justify-content:space-between;align-items:center;margin-top:20px;gap:12px}
+
+  /* Beispiel (ausgegraut) */
+  .example{border:2px dashed #C9D3E0;border-radius:8px;padding:12px 14px;margin-bottom:18px;background:#F7F9FC}
+  .example .lbl{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#8A93A6;margin-bottom:6px}
+  .example .gray{filter:grayscale(1) opacity(.7)}
+  .example .q{font-size:15px;color:#7A8396;margin:6px 0 2px}
+  .example .a{font-size:15px;color:#6B7385}
+  .example .a b{color:#575E75}
+
+  .task-text{font-size:17px;line-height:1.45;margin:0 0 10px;color:#3E4457}
+  .script{margin:8px 0 14px;overflow-x:auto}
+  .script svg{display:block}
+  .question{font-weight:700;font-size:17px;margin:12px 0 10px;color:#3E4457}
+
+  .opts{display:flex;flex-direction:column;gap:8px}
+  .opt{font:inherit;text-align:left;background:#fff;border:2px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;color:#3E4457;display:flex;align-items:center;gap:10px}
+  .opt:hover{border-color:#B8CDEB}
+  .opt.sel{border-color:var(--blue);background:#EAF2FF}
+  .opt .box{flex:none;width:22px;height:22px;border:2px solid #B8C3D6;border-radius:50%}
+  .opt.multi .box{border-radius:5px}
+  .opt.sel .box{border-color:var(--blue);background:var(--blue);box-shadow:inset 0 0 0 3px #fff}
+  .opt svg{display:block}
+
+  .numwrap{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+  .display{min-width:120px;height:52px;border:2px solid var(--line);border-radius:26px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:#3E4457;background:#fff;cursor:pointer;padding:0 14px}
+  .display.empty{color:#C3CAD8}
+  .display.act{border-color:var(--blue)}
+  .xylabel{font-weight:700;margin-bottom:6px}
+  .pad{display:grid;grid-template-columns:repeat(3,56px);gap:8px;margin-top:10px}
+  .pad button{font:inherit;font-size:22px;font-weight:700;height:50px;border-radius:8px;border:2px solid var(--line);background:#fff;color:#3E4457;cursor:pointer}
+  .pad button:active{background:#EAF2FF}
+
+  .build{min-height:70px;border:2px dashed #B8CDEB;border-radius:8px;padding:10px;background:#F7FAFF;margin-bottom:10px}
+  .build .empty{color:#A0A9BA;font-style:italic;padding:14px 4px}
+  .build .piece{cursor:pointer;display:block}
+  .pieces{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+  .pieces .piece{cursor:pointer;border-radius:6px;padding:2px}
+  .pieces .piece.used{opacity:.25;pointer-events:none}
+  .hint{font-size:14px;color:#8A93A6;margin:4px 0 8px}
+
+  .result-big{font-size:40px;font-weight:700;color:var(--blue-dark);margin:6px 0}
+  .status{border-radius:8px;padding:12px 14px;margin:16px 0;font-weight:700}
+  .status.wait{background:#FFF6E0;color:#9A6B00}
+  .status.ok{background:#E6F6E6;color:#2E7D32}
+  .status.bad{background:#FDECEA;color:#B23C2E}
+  textarea{width:100%;height:110px;font:13px monospace;border:1px solid var(--line);border-radius:6px;padding:8px}
+  footer{text-align:center;font-size:13px;color:#8A93A6;margin-top:8px}
+  @media (max-width:520px){ .card{padding:14px} .task-text,.question{font-size:16px} }
+</style>
+</head>
+<body>
+<header><span class="logo">Scratch-Check</span><span class="tag" id="tag"></span></header>
+<main id="app"></main>
+<footer id="foot">Informatik · 4 Themen · 16 Aufgaben</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/scratchblocks@3.7.2/build/scratchblocks.min.js"></script>
+<script>window.scratchblocks||document.write('<script src="https://unpkg.com/scratchblocks@3.7.2/build/scratchblocks.min.js"><\/script>')</script>
+<script>window.scratchblocks.loadLanguages({de:{"commands":{"MOTION_MOVESTEPS":"gehe %1 er Schritt","MOTION_TURNRIGHT":"drehe dich @turnRight um %1 Grad","MOTION_GOTOXY":"gehe zu x: %1 y: %2","MOTION_CHANGEXBY":"ändere x um %1","MOTION_CHANGEYBY":"ändere y um %1","LOOKS_SAYFORSECS":"sage %1 für %2 Sekunden","LOOKS_SAY":"sage %1","LOOKS_CHANGESIZEBY":"ändere Größe um %1","EVENT_WHENFLAGCLICKED":"Wenn @greenFlag angeklickt wird","EVENT_WHENKEYPRESSED":"Wenn Taste %1 gedrückt wird","CONTROL_REPEAT":"wiederhole %1 mal","CONTROL_FOREVER":"wiederhole fortlaufend","CONTROL_IF":"falls %1, dann","CONTROL_ELSE":"sonst","SENSING_ASKANDWAIT":"frage %1 und warte","DATA_SETVARIABLETO":"setze %1 auf %2","DATA_CHANGEVARIABLEBY":"ändere %1 um %2","SENSING_ANSWER":"Antwort","SENSING_KEYPRESSED":"Taste %1 gedrückt?","OPERATORS_LT":"%1 < %2","OPERATORS_EQUALS":"%1 = %2","OPERATORS_GT":"%1 > %2","OPERATORS_JOIN":"verbinde %1 und %2"},"dropdowns":{},"ignorelt":[],"osis":["andere Skripte der Figur"],"definePrefix":["Definiere"],"defineSuffix":[],"palette":{"Motion":"Bewegung","Looks":"Aussehen","Sound":"Klang","Events":"Ereignisse","Control":"Steuerung","Sensing":"Fühlen","Operators":"Operatoren","Variables":"Variablen","My Blocks":"Meine Blöcke"},"math":["Betrag","abrunden","aufrunden","Wurzel","sin","cos","tan","asin","acos","atan","ln","log","e^","10^"],"aliases":{},"name":"Deutsch","percentTranslated":100}});</script>
+<script>
+"use strict";
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbykLc7B0r4tw3DAG9fWMYpPiPo23EiawjZ5J_NAyyBiqZ5S9SnenCjhMF7cwfiLRkMt/exec";
+const VERSION = "v3";
+const SB = window.scratchblocks;
+
+/* ---------- Hilfen ---------- */
+const ri = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const pick = a => a[Math.floor(Math.random()*a.length)];
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+function el(tag, attrs={}, ...kids){ const e=document.createElement(tag); for(const k in attrs){ if(k==="class") e.className=attrs[k]; else if(k==="html") e.innerHTML=attrs[k]; else if(k.startsWith("on")) e.addEventListener(k.slice(2),attrs[k]); else e.setAttribute(k,attrs[k]); } for(const c of kids){ if(c==null) continue; e.append(c instanceof Node?c:document.createTextNode(c)); } return e; }
+function sb(code, scale){
+  try{
+    const doc = SB.parse(code, {languages:["en"]});
+    if (SB.allLanguages.de) doc.translate(SB.allLanguages.de);
+    const svg = SB.render(doc, {style:"scratch3", scale: scale||0.75});
+    return svg;
+  }catch(e){ return el("pre",{}, code); }
+}
+const store = {
+  get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+const FLAG = "when flag clicked";
+const KEY = { up:"Pfeil nach oben", down:"Pfeil nach unten", left:"Pfeil nach links", right:"Pfeil nach rechts" };
+const KEYSYM = { up:"↑", down:"↓", left:"←", right:"→" };
+
+/* ---------- Themen ---------- */
+const AREAS = {
+  V:{name:"Variablen", color:"#FF8C1A"},
+  B:{name:"Verzweigung", color:"#FFAB19"},
+  S:{name:"Wiederholung", color:"#FFAB19"},
+  K:{name:"Tastatursteuerung", color:"#4C97FF"}
+};
+
+/* ---------- Aufgaben-Generatoren ----------
+   Grundsatz Beispiel: gleiches Antwortformat, einfachere Idee, NIE der Trick der Aufgabe. */
+function makeItems(){
+  const items = [];
+
+  // V1: Rechnen mit ändere (negativer Wert)
+  { const v=pick(["Punkte","Münzen","Sterne"]), a=ri(2,9), b=ri(3,8), c=ri(1,3);
+    items.push({id:"V1",area:"V",pts:2,type:"num",
+      code:`${FLAG}\nset [${v} v] to (${a})\nchange [${v} v] by (${b})\nchange [${v} v] by (-${c})\nsay (${v})`,
+      question:"Welche Zahl sagt die Figur?", answer:a+b-c,
+      ex:{code:`${FLAG}\nset [Äpfel v] to (4)\nchange [Äpfel v] by (3)\nsay (Äpfel)`, q:"Welche Zahl sagt die Figur?", a:"<b>7</b> &nbsp;(4 + 3)"}});
+  }
+  // V2: Überschreiben mit setze
+  { const v=pick(["Leben","Energie"]), a=ri(4,9), b=ri(12,20), c=ri(2,5);
+    items.push({id:"V2",area:"V",pts:2,type:"num",
+      code:`${FLAG}\nset [${v} v] to (${a})\nset [${v} v] to (${b})\nchange [${v} v] by (${c})\nsay (${v})`,
+      question:"Welche Zahl sagt die Figur?", answer:b+c,
+      ex:{code:`${FLAG}\nset [Tore v] to (3)\nchange [Tore v] by (2)\nsay (Tore)`, q:"Welche Zahl sagt die Figur?", a:"<b>5</b> &nbsp;(3 + 2)"}});
+  }
+  // V3: Reihenfolge mit Ablenker
+  { const correct=[FLAG,"ask [Wie heißt du?] and wait","set [Name v] to (answer)","say (join [Hallo ] (Name))"];
+    const distract="set [Name v] to [Hallo]";
+    items.push({id:"V3",area:"V",pts:3,type:"order",
+      text:"Die Figur soll nach dem Namen fragen und dann zum Beispiel „Hallo Mia“ sagen.",
+      question:"Tippe die Blöcke in der richtigen Reihenfolge an. Ein Block bleibt übrig.",
+      pieces:shuffle(correct.concat([distract])), answer:correct,
+      ex:{code:`${FLAG}\nsay [Hallo!] for (2) seconds\nmove (10) steps`, q:"Beispiel: Die Figur soll „Hallo!“ sagen und dann laufen. Übrig blieb: <i>drehe dich um 15 Grad</i>.", a:"So sieht das fertige Skript aus."}});
+  }
+  // V4: Fehler finden (setze in der Schleife)
+  { const n=ri(3,5);
+    const opts=[
+      {t:"„setze Richtige auf 0“ steht in der Schleife.", ok:true},
+      {t:"„sage Richtige“ müsste in der Schleife stehen."},
+      {t:`„ändere Richtige um 1“ müsste „um ${n}“ heißen.`},
+      {t:"Die Schleife müsste „wiederhole 1 mal“ heißen."}];
+    items.push({id:"V4",area:"V",pts:2,type:"choice",
+      text:"Ein Quiz soll zählen, wie viele Fragen richtig sind.",
+      code:`${FLAG}\nrepeat (${n})\nset [Richtige v] to (0)\nask [Quizfrage] and wait\nif <(answer) = [Lösung]> then\nchange [Richtige v] by (1)\nend\nend\nsay (Richtige)`,
+      question:`Kim hat alle ${n} Fragen richtig. Die Figur sagt aber 1. Was ist der Fehler?`, options:shuffle(opts),
+      ex:{code:`${FLAG}\nset [Zahl v] to (0)\nrepeat (3)\nchange [Zahl v] by (2)\nend\nsay (Zahl)`, q:"Die Figur soll 3 sagen. Sie sagt aber 6. Was ist der Fehler?", a:"<b>„ändere Zahl um 2“ müsste „um 1“ heißen.</b>"}});
+  }
+
+  // B1: Grenzfall >
+  { const t=pick([10,12,13,14]);
+    const opts=[{t:"Kind",ok:true},{t:"Jugendlich"},{t:"Gar nichts"},{t:"Erst „Jugendlich“, dann „Kind“"}];
+    items.push({id:"B1",area:"B",pts:2,type:"choice",
+      code:`${FLAG}\nset [Alter v] to (${t})\nif <(Alter) > (${t})> then\nsay [Jugendlich]\nelse\nsay [Kind]\nend`,
+      question:"Was sagt die Figur?", options:shuffle(opts),
+      ex:{code:`${FLAG}\nset [Alter v] to (16)\nif <(Alter) > (9)> then\nsay [Jugendlich]\nelse\nsay [Kind]\nend`, q:"Was sagt die Figur?", a:"<b>Jugendlich</b> &nbsp;(16 ist größer als 9)"}});
+  }
+  // B2: Mehrfachauswahl mit Grenzwert
+  { const t=ri(8,12);
+    const vals=shuffle([t, t+1, t+ri(4,8), t-ri(2,4), 0]);
+    items.push({id:"B2",area:"B",pts:3,type:"multi",
+      code:`if <(Punkte) > (${t})> then\nsay [Gewonnen!]\nend`,
+      question:"Bei welchen Punkten sagt die Figur „Gewonnen!“? Tippe alle passenden an.",
+      options:vals.map(v=>({t:`Punkte = ${v}`, ok:v>t})),
+      ex:{code:`if <(Punkte) < (5)> then\nsay [Übe weiter!]\nend`, q:"Bei welchen Punkten sagt die Figur „Übe weiter!“?", a:"Punkte = 2 ✔ &nbsp;&nbsp; Punkte = 9 ✘"}});
+  }
+  // B3: Bedingung einsetzen
+  { const yes=pick(["ja","Ja"]);
+    const opts=[{c:`<(answer) = [${yes}]>`,ok:true},{c:`<[Regnet es?] = [${yes}]>`},{c:`<(answer) = [nein]>`},{c:`<(answer) = [Regnet es?]>`}];
+    items.push({id:"B3",area:"B",pts:2,type:"choice",
+      text:`Wer auf die Frage mit „${yes}“ antwortet, soll den Tipp „Nimm einen Schirm mit!“ bekommen.`,
+      code:`${FLAG}\nask [Regnet es?] and wait\nif <[❓] :: grey> then\nsay [Nimm einen Schirm mit!]\nelse\nsay [Kein Schirm nötig.]\nend`,
+      question:"Was gehört an die Stelle mit dem ❓?", options:shuffle(opts),
+      ex:{code:`${FLAG}\nforever\nif <key [Leertaste v] pressed?> then\nsay [Hüpf!] for (1) seconds\nend\nend`, q:"Die Figur soll „Hüpf!“ sagen, wenn man die Leertaste drückt. Was steht in der Lücke?", a:"<b>Taste Leertaste gedrückt?</b>"}});
+  }
+  // B4: Was passiert nach dem falls-Block?
+  { const ans=pick(["ja","nein"]);
+    const opts=[{t:"Nur „Guten Appetit!“"},{t:"Nur „Tschüss!“"},{t:"Gar nichts"},{t:"Erst „Guten Appetit!“, dann „Tschüss!“"}];
+    if(ans==="ja") opts[3].ok=true; else opts[1].ok=true;
+    items.push({id:"B4",area:"B",pts:2,type:"choice",
+      code:`${FLAG}\nask [Hast du Hunger?] and wait\nif <(answer) = [ja]> then\nsay [Guten Appetit!] for (2) seconds\nend\nsay [Tschüss!]`,
+      question:`Der Spieler antwortet „${ans}“. Was sagt die Figur?`, options:shuffle(opts),
+      ex:{code:`${FLAG}\nask [Bist du müde?] and wait\nif <(answer) = [ja]> then\nsay [Gute Nacht!]\nelse\nsay [Los geht's!]\nend`, q:"Der Spieler antwortet „ja“. Was sagt die Figur?", a:"<b>Gute Nacht!</b>"}});
+  }
+
+  // S1: Schleife zählt
+  { const v=pick(["Sterne","Punkte"]), n=ri(4,7), k=ri(2,3);
+    items.push({id:"S1",area:"S",pts:2,type:"num",
+      code:`${FLAG}\nset [${v} v] to (0)\nrepeat (${n})\nchange [${v} v] by (${k})\nend\nsay (${v})`,
+      question:"Welche Zahl sagt die Figur?", answer:n*k,
+      ex:{code:`${FLAG}\nrepeat (3)\nsay [Hallo!] for (1) seconds\nend`, q:"Wie oft sagt die Figur „Hallo!“?", a:"<b>3</b>-mal"}});
+  }
+  // S2: Vieleck-Winkel
+  { const shape=pick([{n:3,name:"ein Dreieck",ans:120,wrong:[60,90,3]},{n:6,name:"ein Sechseck",ans:60,wrong:[120,90,6]},{n:5,name:"ein Fünfeck",ans:72,wrong:[108,90,5]}]);
+    const opts=[{t:String(shape.ans),ok:true}].concat(shape.wrong.map(w=>({t:String(w)})));
+    items.push({id:"S2",area:"S",pts:2,type:"choice",
+      text:`Die Figur soll ${shape.name} zeichnen. Alle Seiten sind gleich lang. Am Ende soll die Figur wieder am Start sein.`,
+      code:`${FLAG}\nrepeat (${shape.n})\nmove (60) steps\nturn cw (❓) degrees\nend`,
+      question:"Welche Zahl gehört an die Stelle mit dem ❓?", options:shuffle(opts),
+      ex:{code:`${FLAG}\nrepeat (❓)\nmove (60) steps\nturn cw (90) degrees\nend`, q:"Die Figur soll ein Quadrat zeichnen. Welche Zahl gehört an die Stelle mit dem ❓?", a:"<b>4</b> &nbsp;(ein Quadrat hat 4 Seiten)"}});
+  }
+  // S3: verschachtelte Schleifen
+  { const a=ri(2,4), b=ri(3,5);
+    items.push({id:"S3",area:"S",pts:3,type:"num",
+      code:`${FLAG}\nset [Zähler v] to (0)\nrepeat (${a})\nrepeat (${b})\nchange [Zähler v] by (1)\nend\nend\nsay (Zähler)`,
+      question:"Welche Zahl sagt die Figur?", answer:a*b,
+      ex:{code:`${FLAG}\nset [Zähler v] to (0)\nrepeat (5)\nchange [Zähler v] by (1)\nend\nsay (Zähler)`, q:"Welche Zahl sagt die Figur?", a:"<b>5</b>"}});
+  }
+  // S4: wiederhole fortlaufend
+  { const deg=pick([10,15,30]);
+    const opts=[{t:"Erst, wenn man auf Stopp ⏹ klickt.",ok:true},{t:"Nach einer ganzen Umdrehung."},{t:"Sofort nach der ersten Drehung."},{t:`Nach ${deg} Drehungen.`}];
+    items.push({id:"S4",area:"S",pts:3,type:"choice",
+      code:`${FLAG}\nforever\nturn cw (${deg}) degrees\nend`,
+      question:"Wann hört die Figur auf, sich zu drehen?", options:shuffle(opts),
+      ex:{code:`${FLAG}\nrepeat (4)\nturn cw (90) degrees\nend`, q:"Wann hört die Figur auf, sich zu drehen?", a:"<b>Nach 4 Drehungen.</b>"}});
+  }
+
+  // K1: Richtung über x/y
+  { const dir=pick(["up","down","left","right"]);
+    const word={up:"OBEN",down:"UNTEN",left:"LINKS",right:"RECHTS"}[dir];
+    const all=[{c:"change x by (20)",d:"right"},{c:"change x by (-20)",d:"left"},{c:"change y by (20)",d:"up"},{c:"change y by (-20)",d:"down"}];
+    items.push({id:"K1",area:"K",pts:2,type:"choice",
+      question:`Welcher Block bewegt die Figur nach ${word}?`,
+      options:shuffle(all.map(o=>({c:o.c, ok:o.d===dir}))),
+      ex:{code:"go to x: (0) y: (0)", q:"Wo steht die Figur nach diesem Block?", a:"<b>Genau in der Mitte der Bühne.</b>"}});
+  }
+  // K2: Position nach Tastendrücken
+  { const r=ri(3,6), l=ri(1,r-1), u=ri(1,3), d=ri(0,1)?0:ri(1,2);
+    const steps=[`${r}-mal →`, `${l}-mal ←`, `${u}-mal ↑`].concat(d?[`${d}-mal ↓`]:[]);
+    let code=`${FLAG}\ngo to x: (0) y: (0)\n\nwhen [${KEY.right} v] key pressed\nchange x by (10)\n\nwhen [${KEY.left} v] key pressed\nchange x by (-10)\n\nwhen [${KEY.up} v] key pressed\nchange y by (10)`;
+    if(d) code+=`\n\nwhen [${KEY.down} v] key pressed\nchange y by (-10)`;
+    items.push({id:"K2",area:"K",pts:3,type:"xy",
+      text:`Lea klickt auf die grüne Flagge. Dann drückt sie ${steps.join(", ").replace(/, ([^,]*)$/," und $1")}.`,
+      code, question:"Wo steht die Figur jetzt?", answer:[10*(r-l), 10*(u-d)],
+      ex:{code:`${FLAG}\ngo to x: (0) y: (0)\n\nwhen [${KEY.right} v] key pressed\nchange x by (10)`, q:"Tom klickt auf die grüne Flagge und drückt 2-mal →. Wo steht die Figur?", a:"<b>x = 20, &nbsp;y = 0</b>"}});
+  }
+  // K3: Ereignis-Hut vs. falls-Abfrage
+  { const k=pick(["up","right"]);
+    const opts=[{c:`if <key [${KEY[k]} v] pressed?> then\nend`,ok:true},{c:`when [${KEY[k]} v] key pressed`},{c:`if <key [Leertaste v] pressed?> then\nend`},{c:`repeat (10)\nend`}];
+    const mv = k==="up" ? "change y by (10)" : "change x by (10)";
+    items.push({id:"K3",area:"K",pts:2,type:"choice",
+      text:`Die Figur soll nur laufen, solange man die Taste ${KEYSYM[k]} gedrückt hält.`,
+      code:`${FLAG}\nforever\n❓ :: grey\n${mv}\nend`,
+      question:"Welcher Block gehört an die Stelle mit dem ❓?", options:shuffle(opts),
+      ex:{code:`${FLAG}\nforever\n❓ :: grey\nend`, q:"Die Figur soll immer weiter laufen. Was gehört an die Stelle mit dem ❓?", a:"<b>gehe 10er Schritt</b>"}});
+  }
+  // K4: Vorzeichen
+  { const dir=pick(["left","down","right","up"]), s=pick([5,10,15]);
+    const axis=(dir==="left"||dir==="right")?"x":"y";
+    const correct=(dir==="right"||dir==="up")?s:-s;
+    const word={left:"links",right:"rechts",up:"oben",down:"unten"}[dir];
+    items.push({id:"K4",area:"K",pts:2,type:"num",
+      text:`Die Figur soll mit der Taste ${KEYSYM[dir]} nach ${word} laufen. Sie läuft aber in die falsche Richtung.`,
+      code:`when [${KEY[dir]} v] key pressed\nchange ${axis} by (${-correct})`,
+      question:"Welche Zahl muss im blauen Block stehen, damit es stimmt?", answer:correct,
+      ex:{code:`when [Leertaste v] key pressed\nchange size by (10)`, q:"Die Figur soll größer werden. Welche Zahl steht im lila Block?", a:"<b>10</b>"}});
+  }
+  return items;
+}
+
+/* ---------- Zustand ---------- */
+let S = null;
+
+function renderStart(){
+  document.getElementById("tag").textContent = "";
+  const app = document.getElementById("app"); app.innerHTML="";
+  const name = el("input",{type:"text",id:"name",placeholder:"z. B. Max Muster",autocomplete:"off"});
+  const cls = el("input",{type:"text",id:"cls",placeholder:"z. B. 5C",autocomplete:"off"});
+  const e1 = el("div",{class:"err"},"Bitte gib Vor- und Nachnamen ein.");
+  const e2 = el("div",{class:"err"},"Bitte gib deine Klasse ein.");
+  const go = el("button",{class:"btn",onclick:()=>{
+    const n=name.value.trim().replace(/\s+/g," "), c=cls.value.trim();
+    e1.style.display = /\S+\s+\S+/.test(n) ? "none":"block";
+    e2.style.display = c ? "none":"block";
+    if(!/\S+\s+\S+/.test(n) || !c) return;
+    S = {name:n, cls:c, items:makeItems(), i:0, res:{}, t0:Date.now(), sent:false, run:Math.random().toString(36).slice(2,10)};
+    renderItem();
+  }},"Los geht's!");
+  app.append(el("div",{class:"card"},
+    el("h1",{},"Willkommen!"),
+    el("ul",{class:"rules",html:
+      "<li>Schau dir jedes Skript genau an.</li>"+
+      "<li>Über jeder Aufgabe steht ein <b>graues Beispiel</b>. Es ist schon gelöst. Deine Aufgabe ist ähnlich, aber nicht gleich.</li>"+
+      "<li>Du weißt etwas nicht? Tippe auf <b>„Weiß ich nicht“</b>. Das ist besser als raten.</li>"+
+      "<li>Am Ende geht dein Ergebnis <b>automatisch</b> an deine Lehrkraft.</li>"}),
+    el("label",{for:"name"},"Wie heißt du? (Vor- und Nachname)"), name, e1,
+    el("label",{for:"cls"},"Welche Klasse?"), cls, e2,
+    el("div",{class:"row"}, go)
+  ));
+  name.focus();
+}
+
+function exampleBox(ex){
+  const box = el("div",{class:"example"}, el("div",{class:"lbl"},"Beispiel – schon gelöst"));
+  if(ex.code){ const g=el("div",{class:"gray script"}); g.append(sb(ex.code,0.65)); box.append(g); }
+  box.append(el("div",{class:"q",html:ex.q}), el("div",{class:"a",html:"Lösung: "+ex.a}));
+  return box;
+}
+
+function renderItem(){
+  const it = S.items[S.i], A = AREAS[it.area];
+  document.getElementById("tag").textContent = `Aufgabe ${S.i+1} / ${S.items.length}`;
+  const app = document.getElementById("app"); app.innerHTML="";
+  app.append(el("div",{class:"progress"}, el("div",{style:`width:${100*S.i/S.items.length}%`})));
+  const card = el("div",{class:"card"});
+  card.append(el("div",{class:"topic"}, el("span",{class:"dot",style:`background:${A.color}`}), el("h2",{},A.name)));
+  card.append(exampleBox(it.ex));
+  card.append(el("div",{class:"lbl",style:"font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#4C97FF;margin-bottom:6px"},"Deine Aufgabe"));
+  if(it.text) card.append(el("p",{class:"task-text"}, it.text));
+  if(it.code){ const s=el("div",{class:"script"}); s.append(sb(it.code,0.8)); card.append(s); }
+  card.append(el("div",{class:"question"}, it.question));
+
+  const next = el("button",{class:"btn",disabled:"disabled"},"Weiter →");
+  const dk = el("button",{class:"btn light"},"Weiß ich nicht");
+  let state = {dk:false};
+  const setReady = ok => { next.disabled = !(ok || state.dk); };
+  let getAnswer = () => null;
+
+  if(it.type==="num"){ const r=numInput(1); card.append(r.node); r.onchange=()=>{ state.dk=false; dk.classList.remove("on"); setReady(r.vals[0]!==""&&r.vals[0]!=="-"); }; getAnswer=()=>r.vals[0]; }
+  if(it.type==="xy"){ const r=numInput(2); card.append(r.node); r.onchange=()=>{ state.dk=false; dk.classList.remove("on"); setReady(r.vals.every(v=>v!==""&&v!=="-")); }; getAnswer=()=>r.vals.slice(); }
+  if(it.type==="choice"||it.type==="multi"){
+    const multi = it.type==="multi"; const sel = new Set();
+    const wrap = el("div",{class:"opts"});
+    it.options.forEach((o,idx)=>{
+      const b = el("button",{class:"opt"+(multi?" multi":"")}, el("span",{class:"box"}));
+      if(o.c){ b.append(sb(o.c,0.7)); } else b.append(el("span",{},o.t));
+      b.onclick=()=>{ if(multi){ sel.has(idx)?sel.delete(idx):sel.add(idx); } else { sel.clear(); sel.add(idx); }
+        [...wrap.children].forEach((c,j)=>c.classList.toggle("sel",sel.has(j)));
+        state.dk=false; dk.classList.remove("on"); setReady(sel.size>0); };
+      wrap.append(b);
+    });
+    card.append(wrap); getAnswer=()=>[...sel];
+  }
+  if(it.type==="order"){
+    const seq=[];
+    const build = el("div",{class:"build"});
+    const pieces = el("div",{class:"pieces"});
+    const draw = () => {
+      build.innerHTML="";
+      if(!seq.length) build.append(el("div",{class:"empty"},"Dein Skript ist noch leer."));
+      else { const p=el("div",{class:"piece",title:"Antippen: letzten Block entfernen"}); p.append(sb(seq.map(i=>it.pieces[i]).join("\n"),0.8)); p.onclick=()=>{ seq.pop(); draw(); }; build.append(p); }
+      [...pieces.children].forEach((c,j)=>c.classList.toggle("used",seq.includes(j)));
+      state.dk=false; dk.classList.remove("on"); setReady(seq.length>0);
+    };
+    it.pieces.forEach((p,j)=>{ const d=el("div",{class:"piece"}); d.append(sb(p,0.8)); d.onclick=()=>{ seq.push(j); draw(); }; pieces.append(d); });
+    card.append(el("div",{class:"hint"},"Dein Skript (Antippen entfernt den letzten Block):"), build, el("div",{class:"hint"},"Blöcke:"), pieces);
+    draw(); next.disabled=true; getAnswer=()=>seq.map(i=>it.pieces[i]);
+  }
+
+  dk.onclick=()=>{ state.dk=!state.dk; dk.classList.toggle("on",state.dk); if(state.dk){ next.disabled=false; } else next.disabled=true; };
+  next.onclick=()=>{ finishItem(it, state.dk ? null : getAnswer()); };
+  card.append(el("div",{class:"row"}, dk, next));
+  app.append(card);
+  window.scrollTo(0,0);
+}
+
+function numInput(n){
+  const vals = Array(n).fill(""); let act=0; const r={vals, onchange:()=>{}};
+  const displays=[];
+  const wrapD = el("div",{class:"numwrap"});
+  for(let k=0;k<n;k++){
+    const d = el("div",{class:"display empty"},"?");
+    d.onclick=()=>{ act=k; upd(); };
+    displays.push(d);
+    wrapD.append(n>1 ? el("div",{}, el("div",{class:"xylabel"}, k===0?"x =":"y ="), d) : d);
+  }
+  const upd=()=>{ displays.forEach((d,k)=>{ d.textContent = vals[k]===""?"?":vals[k]; d.classList.toggle("empty",vals[k]===""); d.classList.toggle("act",n>1&&k===act); }); r.onchange(); };
+  const press=key=>{ let v=vals[act];
+    if(key==="⌫") v=v.slice(0,-1);
+    else if(key==="−") v = v.startsWith("-") ? v.slice(1) : "-"+v;
+    else if(v.replace("-","").length<4) v = (v==="0"?"":v==="-0"?"-":v)+key;
+    vals[act]=v; upd(); };
+  const pad = el("div",{class:"pad"});
+  ["1","2","3","4","5","6","7","8","9","−","0","⌫"].forEach(k=>pad.append(el("button",{onclick:()=>press(k), "aria-label":k==="−"?"Minus":k==="⌫"?"Löschen":k},k)));
+  document.onkeydown = e => { if(!document.body.contains(pad)) return; if(/^[0-9]$/.test(e.key)) press(e.key); else if(e.key==="-") press("−"); else if(e.key==="Backspace") press("⌫"); else if(e.key==="Tab"&&n>1){ e.preventDefault(); act=(act+1)%n; upd(); } };
+  upd();
+  r.node = el("div",{}, wrapD, pad);
+  return r;
+}
+
+function isCorrect(it, ans){
+  if(ans==null) return {p:0, m:"?"};
+  if(it.type==="num"){ const ok = Number(ans)===it.answer; return {p:ok?it.pts:0, m:ok?"✓":"✗", g:ans}; }
+  if(it.type==="xy"){ const c=[0,1].filter(k=>Number(ans[k])===it.answer[k]).length; return {p:c===2?it.pts:c===1?1:0, m:c===2?"✓":c===1?"◐":"✗", g:`x${ans[0]} y${ans[1]}`}; }
+  if(it.type==="choice"){ const o=it.options[ans[0]]; const ok=!!o.ok; return {p:ok?it.pts:0, m:ok?"✓":"✗", g:short(o)}; }
+  if(it.type==="multi"){ let err=0; it.options.forEach((o,j)=>{ if(!!o.ok!==ans.includes(j)) err++; }); return {p:err===0?it.pts:err===1?1:0, m:err===0?"✓":err===1?"◐":"✗", g:ans.map(j=>it.options[j].t.replace("Punkte = ","")).join("/")}; }
+  if(it.type==="order"){ const ok = ans.length===it.answer.length && ans.every((x,k)=>x===it.answer[k]); return {p:ok?it.pts:0, m:ok?"✓":"✗", g:ans.length+" Blöcke"+(ans.includes("set [Name v] to [Hallo]")?", Ablenker":"")}; }
+}
+function deText(code){ try{ const d=SB.parse(code,{languages:["en"]}); d.translate(SB.allLanguages.de); return d.stringify().split("\n")[0]; }catch(e){ return code; } }
+function short(o){ const s=(o.t||deText(o.c)).replace(/[\[\]<>()]/g,"").replace(/\s+v(?=\s|$)/g,"").replace(/\s*,\s*dann$/,"").replace(/\s+/g," ").trim(); return s.length>28?s.slice(0,27)+"…":s; }
+
+function finishItem(it, ans){
+  S.res[it.id] = isCorrect(it, ans);
+  S.i++;
+  if(S.i < S.items.length) renderItem(); else renderEnd();
+}
+
+function buildPayload(){
+  let score=0, max=0; const per={};
+  for(const it of S.items){ const r=S.res[it.id]; score+=r.p; max+=it.pts; per[it.area]=per[it.area]||[0,0]; per[it.area][0]+=r.p; per[it.area][1]+=it.pts; }
+  const areas = Object.keys(AREAS).map(a=>`${AREAS[a].name}: ${per[a][0]} von ${per[a][1]}`).join(" | ");
+  const items = S.items.map(it=>{ const r=S.res[it.id]; return `${it.id}:${r.m}${r.m==="✓"||r.m==="?"?"":"("+r.g+")"}`; }).join("  ");
+  const unknown = S.items.filter(it=>S.res[it.id].m==="?").length;
+  return {name:S.name, class:S.cls, score, maxScore:max, percent:Math.round(100*score/max), areas, items,
+    weissNicht:unknown, minuten:Math.round((Date.now()-S.t0)/60000), run:S.run, version:VERSION};
+}
+
+async function send(payload){
+  for(let k=0;k<3;k++){
+    try{
+      await fetch(ENDPOINT,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify(payload)});
+      return true;
+    }catch(e){ await new Promise(r=>setTimeout(r,1500*(k+1))); }
+  }
+  return false;
+}
+
+async function renderEnd(){
+  document.getElementById("tag").textContent = "Fertig";
+  const p = buildPayload();
+  const app = document.getElementById("app"); app.innerHTML="";
+  const msg = p.percent>=85?"Super gemacht! 🌟":p.percent>=60?"Gut gemacht! 👍":p.percent>=35?"Ein guter Anfang. Übe weiter! 💪":"Übe noch ein bisschen. Du schaffst das! 💪";
+  const status = el("div",{class:"status wait"},"Dein Ergebnis wird gerade geschickt …");
+  const txt = `Scratch-Check · ${p.name} · Klasse ${p.class} · ${p.score} von ${p.maxScore} Punkten\n${p.areas}\n${p.items}`;
+  const fallback = el("div",{style:"display:none"},
+    el("p",{},"Zeige diesen Text deiner Lehrkraft oder kopiere ihn:"),
+    el("textarea",{readonly:"readonly"}, txt),
+    el("div",{class:"row"}, el("button",{class:"btn light",onclick:()=>{ navigator.clipboard&&navigator.clipboard.writeText(txt); }},"Text kopieren"),
+      el("button",{class:"btn",onclick:()=>trySend()},"Nochmal senden")));
+  app.append(el("div",{class:"card"},
+    el("h1",{},"Fertig!"), el("p",{},msg),
+    el("div",{class:"result-big"}, `${p.score} von ${p.maxScore} Punkten`),
+    el("p",{}, `${p.name} · Klasse ${p.class}`),
+    status, fallback));
+  async function trySend(){
+    status.className="status wait"; status.textContent="Dein Ergebnis wird gerade geschickt …";
+    if(S.sent) { done(); return; }
+    store.set("sc_pending", p);
+    const ok = await send(p);
+    if(ok){ S.sent=true; store.del("sc_pending"); done(); }
+    else { status.className="status bad"; status.textContent="Das Senden hat nicht geklappt. Ist das Internet an?"; fallback.style.display="block"; }
+  }
+  function done(){ status.className="status ok"; status.textContent="✓ Dein Ergebnis wurde an deine Lehrkraft geschickt. Du kannst das Fenster schließen."; }
+  trySend();
+}
+
+/* Falls beim letzten Mal das Senden abgebrochen ist: still nachholen */
+(async()=>{ const p=store.get("sc_pending"); if(p&&p.run){ if(await send(p)) store.del("sc_pending"); } })();
+renderStart();
+</script>
+</body>
+</html>
