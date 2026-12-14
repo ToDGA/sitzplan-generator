@@ -69,7 +69,11 @@
 
   .build{min-height:70px;border:2px dashed #B8CDEB;border-radius:8px;padding:10px;background:#F7FAFF;margin-bottom:10px}
   .build .empty{color:#A0A9BA;font-style:italic;padding:14px 4px}
-  .build .piece{cursor:pointer;display:block}
+  .brow{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+  .ctl{display:flex;gap:4px;flex:none}
+  .bblk{min-width:0;overflow-x:auto}
+  .mini{font:inherit;font-size:13px;width:32px;height:32px;padding:0;border:2px solid var(--line);border-radius:6px;background:#fff;color:#3E4457;cursor:pointer}
+  .mini:disabled{opacity:.3;cursor:default}
   .pieces{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
   .pieces .piece{cursor:pointer;border-radius:6px;padding:2px}
   .pieces .piece.used{opacity:.25;pointer-events:none}
@@ -362,12 +366,15 @@ function renderItem(){
     const draw = () => {
       build.innerHTML="";
       if(!seq.length) build.append(el("div",{class:"empty"},"Dein Skript ist noch leer."));
-      else { const p=el("div",{class:"piece",title:"Antippen: letzten Block entfernen"}); p.append(sb(seq.map(i=>it.pieces[i]).join("\n"),0.8)); p.onclick=()=>{ seq.pop(); draw(); }; build.append(p); }
+      else seq.forEach((pi,pos)=>{ const row=el("div",{class:"brow"}); const b=el("div",{class:"bblk"}); b.append(sb(it.pieces[pi],0.8));
+        const mk=(t,lab,fn,dis)=>{ const x=el("button",{class:"mini","aria-label":lab,title:lab},t); if(dis) x.disabled=true; x.onclick=fn; return x; };
+        row.append(el("div",{class:"ctl"}, mk("▲","nach oben",()=>{ [seq[pos-1],seq[pos]]=[seq[pos],seq[pos-1]]; draw(); },pos===0), mk("▼","nach unten",()=>{ [seq[pos+1],seq[pos]]=[seq[pos],seq[pos+1]]; draw(); },pos===seq.length-1), mk("✕","entfernen",()=>{ seq.splice(pos,1); draw(); })), b);
+        build.append(row); });
       [...pieces.children].forEach((c,j)=>c.classList.toggle("used",seq.includes(j)));
       state.dk=false; dk.classList.remove("on"); setReady(seq.length>0);
     };
     it.pieces.forEach((p,j)=>{ const d=el("div",{class:"piece"}); d.append(sb(p,0.8)); d.onclick=()=>{ seq.push(j); draw(); }; pieces.append(d); });
-    card.append(el("div",{class:"hint"},"Dein Skript (Antippen entfernt den letzten Block):"), build, el("div",{class:"hint"},"Blöcke:"), pieces);
+    card.append(el("div",{class:"hint"},"Dein Skript (▲ ▼ verschieben, ✕ entfernen):"), build, el("div",{class:"hint"},"Blöcke:"), pieces);
     draw(); next.disabled=true; getAnswer=()=>seq.map(i=>it.pieces[i]);
   }
 
